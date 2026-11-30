@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1f3a2e">
+<meta name="apple-mobile-web-app-title" content="地理道場">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>共テ地理 過去問道場</title>
 <style>
 :root{
@@ -824,6 +829,14 @@ $("fbSend").onclick=function(){
 
 $("loading").style.display="none";
 renderHome();
+/* ---------- オフライン対応（PWA）---------- */
+if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(reg){
+    var urls=(window.QUESTION_PACKS||[]).map(function(f){return "questions/"+f});
+    if(reg.active)reg.active.postMessage({type:"cacheAll",urls:urls});
+  }).catch(function(){});
+  navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="cached"&&!S.offlineOk){S.offlineOk=1;save();toast("オフラインでも使えるようになりました");}});
+}
 }
 </script>
 </body>
