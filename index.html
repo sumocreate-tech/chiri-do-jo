@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f3a2e">
+<title>共テ地理 過去問道場</title>
+<style>
+:root{
+  --paper:#f6f1e4; --paper2:#fffdf6; --ink:#1d2420; --sub:#5d6a62;
+  --green:#1f3a2e; --green2:#2f5a45; --mark:#d2462f; --markbg:#fde9e3;
+  --ok:#2f7d4f; --ng:#c0392b; --gold:#c9962b; --line:#d9cfb8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;}
+body{min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.hidden{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 40px}
+
+/* ---------- header ---------- */
+.top{background:var(--green);color:#f3ecd8;padding:18px 16px 16px;
+  padding-top:calc(18px + env(safe-area-inset-top))}
+.top .in{max-width:860px;margin:0 auto}
+.brand{display:flex;align-items:flex-end;justify-content:space-between}
+.brand h1{margin:0;font-size:26px;letter-spacing:.06em;font-weight:800}
+.brand h1 small{display:block;font-size:12px;font-weight:600;opacity:.75;letter-spacing:.2em;margin-bottom:4px}
+.stamp{border:2px solid var(--mark);color:#ffb7a8;border-radius:6px;padding:4px 8px;
+  font-size:12px;font-weight:800;transform:rotate(-4deg);letter-spacing:.1em}
+.rankbox{margin-top:14px;background:rgba(255,255,255,.07);border-radius:12px;padding:12px 14px}
+.rankrow{display:flex;justify-content:space-between;align-items:baseline}
+.rankname{font-size:18px;font-weight:800}
+.xp{font-size:13px;opacity:.85}
+.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#e9b949,#f4d58a);width:0;transition:width .6s}
+.mini{display:flex;margin-top:10px;font-size:12px;opacity:.9}
+.mini div{flex:1}
+.mini b{display:block;font-size:18px}
+
+/* ---------- cards / home ---------- */
+.sec{margin-top:22px}
+.sec h2{font-size:14px;letter-spacing:.12em;color:var(--green2);margin:0 0 10px;font-weight:800}
+.modes{display:grid;grid-template-columns:1fr 1fr;grid-gap:12px}
+@media(max-width:520px){.modes{grid-template-columns:1fr}}
+.mode{background:var(--paper2);border:1.5px solid var(--line);border-radius:14px;padding:16px;text-align:left;
+  box-shadow:0 2px 0 var(--line);transition:transform .08s}
+.mode:active{transform:translateY(2px);box-shadow:none}
+.mode .ic{font-size:24px}
+.mode h3{margin:6px 0 4px;font-size:17px}
+.mode p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.5}
+.mode.main{grid-column:1/-1;background:var(--green2);color:#fff;border-color:var(--green)}
+.mode.main p{color:#d9e8de}
+.chips{display:flex;flex-wrap:wrap;margin:-4px}
+.chip{margin:4px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper2);
+  font-size:13px;font-weight:700;color:var(--sub)}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.panel{background:var(--paper2);border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.panel .lbl{font-size:12px;color:var(--sub);font-weight:700;margin:2px 0 8px}
+.panel .lbl:not(:first-child){margin-top:14px}
+.count{font-size:12px;color:var(--sub);margin-top:10px}
+.yearlist{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px}
+@media(max-width:520px){.yearlist{grid-template-columns:1fr}}
+.yr{background:var(--paper2);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left}
+.yr b{font-size:18px}.yr span{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.yr em{float:right;font-style:normal;font-size:12px;color:var(--green2);font-weight:800;margin-top:4px}
+.back{font-size:14px;color:var(--green2);font-weight:800;padding:6px 0}
+
+/* ---------- quiz ---------- */
+#quiz{padding-bottom:0}
+.qbar{position:sticky;top:0;z-index:5;background:var(--green);color:#f3ecd8;
+  padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top))}
+.qbar .in{max-width:860px;margin:0 auto;display:flex;align-items:center}
+.qbar .x{font-size:20px;padding:2px 10px 2px 0;color:#f3ecd8}
+.qbar .prog{flex:1}
+.qbar .prog .t{font-size:12px;opacity:.85;display:flex;justify-content:space-between}
+.qbar .prog .bar{margin-top:5px;height:6px}
+.qbar .combo{margin-left:12px;font-weight:800;font-size:13px;min-width:62px;text-align:right}
+.qbar .combo.hot{color:#ffcf6b}
+.meta{max-width:860px;margin:0 auto;padding:10px 14px 4px;display:flex;align-items:center;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:6px;background:#e6ddc6;color:#4b4535;margin:0 6px 4px 0}
+.tag.cat{background:#dfeae2;color:var(--green2)}
+.tag.seen{background:#fbe1dc;color:var(--ng)}
+.timer{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px;font-weight:800;color:var(--sub)}
+.timer.over{color:var(--mark)}
+.zoom{display:flex;align-items:center;max-width:860px;margin:0 auto;padding:0 14px 6px}
+.zoom button{border:1.5px solid var(--line);background:var(--paper2);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:800;margin-right:6px}
+.zoom .hint{font-size:11px;color:var(--sub)}
+.qimg{max-width:860px;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 8px}
+.qimg img{display:block;width:100%;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.spacer{height:var(--sheet-h,220px)}
+
+/* ---------- mark sheet ---------- */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fffaf2;border-top:3px solid var(--mark);
+  box-shadow:0 -6px 18px rgba(0,0,0,.12);padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.sheet .in{max-width:860px;margin:0 auto}
+.sheet .head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mark);font-weight:800;letter-spacing:.15em;margin-bottom:6px}
+.sheet .head button{color:var(--sub);letter-spacing:0;font-size:12px}
+.mrow{display:flex;align-items:center;margin:4px 0}
+.mno{width:44px;height:34px;flex:none;border:2px solid var(--mark);color:var(--mark);font-weight:800;display:flex;align-items:center;justify-content:center;
+  border-radius:4px;margin-right:8px;font-size:15px;background:#fff}
+.bubbles{display:flex;flex:1;justify-content:space-between;max-width:520px}
+.bub{width:34px;height:42px;border-radius:50%/50%;border:2px solid var(--mark);color:var(--mark);font-weight:800;font-size:14px;
+  display:flex;align-items:center;justify-content:center;background:#fff;transition:background .1s,transform .1s;flex:none}
+@media(max-width:400px){.bub{width:29px;height:38px;font-size:13px}.mno{width:38px}}
+.bub.sel{background:#22201c;border-color:#22201c;color:#22201c;transform:scale(1.05)}
+.bub.right{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
+.bub.wrong{background:var(--ng)!important;border-color:var(--ng)!important;color:#fff!important}
+.bub.ans{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ok)}
+.actions{display:flex;margin-top:10px}
+.btn{flex:1;padding:13px;border-radius:12px;font-weight:800;font-size:16px;background:var(--green);color:#fff;margin-left:8px}
+.btn:first-child{margin-left:0}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--sub);flex:none;padding:13px 14px}
+.btn:disabled{opacity:.35}
+.btn.red{background:var(--mark)}
+.fb{display:flex;align-items:center;font-weight:800;font-size:15px;margin-top:8px}
+.fb .big{font-size:26px;margin-right:8px}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--ng)}
+.fb .gain{margin-left:auto;color:var(--gold);font-size:14px}
+.links{font-size:12.5px;margin-top:6px}
+.links a{color:var(--green2);font-weight:700;margin-right:14px}
+.navdots{display:flex;flex-wrap:wrap;max-width:860px;margin:0 auto;padding:0 12px 6px}
+.navdots button{width:26px;height:26px;margin:2px;border-radius:6px;font-size:11px;font-weight:800;background:#e6ddc6;color:#5a523e}
+.navdots button.done{background:var(--green2);color:#fff}
+.navdots button.cur{outline:2px solid var(--mark)}
+
+/* ---------- result ---------- */
+.score{text-align:center;padding:26px 10px 10px}
+.score .big{font-size:56px;font-weight:900;color:var(--green);line-height:1}
+.score .big small{font-size:22px;color:var(--sub)}
+.score .sub{margin-top:8px;color:var(--sub);font-size:14px}
+.hanko{display:inline-block;margin-top:14px;border:3px solid var(--mark);color:var(--mark);font-weight:900;font-size:22px;
+  padding:6px 14px;border-radius:8px;transform:rotate(-6deg);letter-spacing:.1em}
+.rlist{margin-top:16px;border-top:1.5px solid var(--line)}
+.ritem{display:flex;align-items:center;width:100%;padding:11px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.ritem .mk{width:28px;font-size:18px;font-weight:900}
+.ritem .mk.o{color:var(--ok)}.ritem .mk.x{color:var(--ng)}
+.ritem .nm{flex:1}
+.ritem .an{font-size:12.5px;color:var(--sub)}
+
+/* ---------- stats ---------- */
+.srow{display:flex;align-items:center;margin:10px 0;font-size:14px}
+.srow .nm{width:96px;font-weight:700}
+.srow .bb{flex:1;height:14px;background:#e6ddc6;border-radius:7px;overflow:hidden;margin:0 10px}
+.srow .bb i{display:block;height:100%;background:var(--green2)}
+.srow .pc{width:84px;text-align:right;font-size:12px;color:var(--sub)}
+.note{font-size:12px;color:var(--sub);line-height:1.7}
+.danger{color:var(--ng);font-size:13px;font-weight:700;margin-top:10px}
+
+/* toast & pop */
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:20;pointer-events:none;
+  font-size:64px;font-weight:900;transition:all .35s cubic-bezier(.2,1.6,.4,1)}
+.pop.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.pop.o{color:var(--ok);text-shadow:0 4px 0 #fff}
+.pop.x{color:var(--ng);text-shadow:0 4px 0 #fff}
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<section id="home">
+  <div class="top"><div class="in">
+    <div class="brand">
+      <h1><small>大学入学共通テスト 地理</small>過去問道場</h1>
+      <div class="stamp" id="stamp"></div>
+    </div>
+    <div class="rankbox">
+      <div class="rankrow"><div class="rankname" id="rankName">-</div><div class="xp" id="xpText">0 XP</div></div>
+      <div class="bar"><i id="xpBar"></i></div>
+      <div class="mini">
+        <div>解いた問題<b id="stDone">0</b></div>
+        <div>正答率<b id="stRate">-</b></div>
+        <div>最大コンボ<b id="stCombo">0</b></div>
+        <div>要復習<b id="stWrong">0</b></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="wrap">
+    <div class="sec">
+      <div class="modes">
+        <button class="mode main" id="mRandom"><div class="ic">🎯</div><h3>ランダム道場</h3><p>下の条件からランダム出題。1問ごとに即採点、連続正解でコンボボーナス。</p></button>
+        <button class="mode" id="mYear"><div class="ic">📝</div><h3>本番演習</h3><p>1年分を60分タイマーで通し解き。採点は最後にまとめて。</p></button>
+        <button class="mode" id="mWrong"><div class="ic">🔁</div><h3>復習モード</h3><p>最後に間違えた問題だけを出題。<span id="wrongN"></span></p></button>
+        <button class="mode" id="mStar"><div class="ic">⭐</div><h3>ブックマーク</h3><p>あとで見直す印をつけた問題。<span id="starN"></span></p></button>
+        <button class="mode" id="mStats"><div class="ic">📊</div><h3>成績</h3><p>分野別・年度別の正答率をチェック。</p></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>出題条件（ランダム道場）</h2>
+      <div class="panel">
+        <div class="lbl">年度</div><div class="chips" id="fYears"></div>
+        <div class="lbl">分野</div><div class="chips" id="fCats"></div>
+        <div class="lbl">問題数</div><div class="chips" id="fNum"></div>
+        <div class="lbl">優先</div><div class="chips" id="fPri"></div>
+        <div class="count" id="poolCount"></div>
+      </div>
+    </div>
+    <div class="sec note">
+      
+      記録はこの端末のブラウザにだけ保存されます。
+      <div id="packInfo" style="margin-top:10px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= YEAR SELECT ================= -->
+<section id="yearSel" class="hidden">
+  <div class="top"><div class="in"><button class="back" style="color:#f3ecd8" data-go="home">‹ もどる</button>
+    <div class="brand"><h1><small>本番演習</small>年度をえらぶ</h1></div></div></div>
+  <div class="wrap"><div class="sec"><div class="yearlist" id="yearList"></div></div>
+    <div class="sec note">60分のカウントダウン付き。途中で答え合わせは出ません。時間切れになっても続けられます（タイマーが赤くなるだけ）。</div>
+  </div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="quiz" class="hidden">
+  <div class="qbar"><div class="in">
+    <button class="x" id="qQuit">✕</button>
+    <div class="prog"><div class="t"><span id="qProgT">1 / 10</span><span id="qModeT"></span></div><div class="bar"><i id="qProg"></i></div></div>
+    <div class="combo" id="qCombo"></div>
+  </div></div>
+  <div class="meta" id="qMeta"></div>
+  <div class="navdots hidden" id="qDots"></div>
+  <div class="zoom">
+    <button data-z="1">100%</button><button data-z="1.5">150%</button><button data-z="2">200%</button>
+    <span class="hint">ピンチでも拡大できます</span>
+  </div>
+  <div class="qimg" id="qImgWrap"><img id="qImg" alt="問題"></div>
+  <div class="spacer"></div>
+
+  <div class="sheet" id="sheet"><div class="in">
+    <div class="head"><span>解答欄</span><button id="qStar">☆ ブックマーク</button></div>
+    <div id="mRows"></div>
+    <div id="fbBox"></div>
+    <div class="actions" id="qActs"></div>
+  </div></div>
+</section>
+
+<!-- ================= RESULT ================= -->
+<section id="result" class="hidden">
+  <div class="top"><div class="in"><div class="brand"><h1><small id="resMode">結果</small>おつかれさま！</h1></div></div></div>
+  <div class="wrap">
+    <div class="score">
+      <div class="big" id="resScore">0<small>/10</small></div>
+      <div class="sub" id="resSub"></div>
+      <div class="hanko" id="resHanko">合格</div>
+    </div>
+    <div class="actions" style="margin-top:20px">
+      <button class="btn ghost" data-go="home">ホーム</button>
+      <button class="btn" id="resRetry">間違えた問題をもう一度</button>
+    </div>
+    <div class="rlist" id="resList"></div>
+    <div class="note" style="margin-top:10px">行をタップすると問題と正解を見直せます。</div>
+  </div>
+</section>
+
+<!-- ================= STATS ================= -->
+<section id="stats" class="hidden">
+  <div class="top"><div class="in"><button class="back" style="color:#f3ecd8" data-go="home">‹ もどる</button>
+    <div class="brand"><h1><small>成績</small>きみの地理力</h1></div></div></div>
+  <div class="wrap">
+    <div class="sec"><h2>分野別</h2><div class="panel" id="sCat"></div></div>
+    <div class="sec"><h2>年度別</h2><div class="panel" id="sYear"></div></div>
+    <div class="sec"><h2>本番演習の記録</h2><div class="panel" id="sExam"></div></div>
+    <div class="sec"><button class="danger" id="sReset">記録をすべてリセット</button></div>
+  </div>
+</section>
+
+<div class="pop" id="pop"></div>
+<div id="loading" style="position:fixed;inset:0;background:var(--green);color:#f3ecd8;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:50;font-weight:800">
+  <div style="font-size:22px;letter-spacing:.1em">過去問道場</div>
+  <div id="loadMsg" style="margin-top:10px;font-size:13px;opacity:.8">問題を読み込み中 …</div>
+</div>
+
+<!-- 問題の目録（どの問題パックを読み込むか）。手順の説明もこのファイルの先頭にあります -->
+<script src="questions/index.js"></script>
+<script>
+/* =====================================================================
+ * 共テ地理 過去問道場 ― ゲーム本体
+ * 問題データは questions/ フォルダの問題パック（*.js）から読み込む。
+ * 問題を追加・修正するときは、このファイルではなく questions/ を触る。
+ * ===================================================================== */
+var PACKS = [], IMGS = {}, LOAD_ERRORS = [];
+function QPACK(p){ PACKS.push(p); }
+function QIMG(id, map){ IMGS[id] = map; }
+
+(function loadPacks(){
+  var list = window.QUESTION_PACKS;
+  if (!list || !list.length) {
+    document.getElementById("loadMsg").textContent = "questions/index.js が見つからないか、QUESTION_PACKS が空です";
+    return;
+  }
+  var left = list.length;
+  list.forEach(function(file){
+    var s = document.createElement("script");
+    s.src = "questions/" + file; s.async = false;
+    s.onload = function(){ if(--left === 0) boot(); };
+    s.onerror = function(){ LOAD_ERRORS.push(file + " を読み込めませんでした（ファイル名を確認）"); if(--left === 0) boot(); };
+    document.body.appendChild(s);
+  });
+})();
+
+function boot(){
+"use strict";
+var CAT_ORDER=["自然環境","産業","人口・都市","生活文化","地誌","地域調査"];
+var RANKS=[[0,"地図帳ひらきたて"],[100,"等高線よみ"],[300,"雨温図ハンター"],[600,"統計グラフ職人"],[1000,"地誌トラベラー"],[1600,"共テ地理 有段者"],[2400,"共テ地理 師範"],[3500,"地理の仙人"]];
+var KEY="kyoute-chiri-dojo-v1";
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- 問題データを組み立てる ---------- */
+var QDATA=[],BYID={},PK={},CATS=CAT_ORDER.slice();
+function pad(n){return n<10?"0"+n:String(n)}
+PACKS.sort(function(a,b){return a.id<b.id?1:-1});
+PACKS.forEach(function(p){
+  if(PK[p.id]){LOAD_ERRORS.push("パックID「"+p.id+"」が重複しています");return;}
+  p.name=/^\d{4}$/.test(p.short||p.id)?(p.short||p.id)+"年":(p.short||p.id);
+  p.count=0;PK[p.id]=p;
+  var imgs=IMGS[p.id]||{};
+  (p.questions||[]).forEach(function(x){
+    var dm=(p.daimon||[])[x.d-1]||{};
+    var bad=[];
+    if(!imgs[x.no])bad.push("画像なし");
+    if(!x.marks||!x.marks.length)bad.push("正解なし");
+    if(!dm.title)bad.push("daimon["+(x.d-1)+"]なし");
+    if(bad.length){LOAD_ERRORS.push(p.id+" の no."+x.no+"："+bad.join("・"));if(!imgs[x.no])return;}
+    var q={id:p.id+"-"+pad(x.no),y:p.id,no:x.no,d:x.d,q:x.q,m:x.marks||[],c:dm.cat||"その他",t:dm.title||"",ex:dm.explain||""};
+    if(CATS.indexOf(q.c)<0)CATS.push(q.c);
+    QDATA.push(q);BYID[q.id]=q;p.count++;
+  });
+});
+var PIDS=PACKS.map(function(p){return p.id});
+
+/* ---------- 記録（localStorage） ---------- */
+var S=load();
+function load(){
+  var d=null;
+  try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  d=d||{};
+  d.h=d.h||{}; d.xp=d.xp||0; d.best=d.best||0; d.star=d.star||{}; d.exams=d.exams||[];
+  if(!d.f||!d.f.off)d.f={off:[],offc:[],num:10,pri:"none"};   // 除外リスト方式：新しいパックは自動でON
+  return d;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- helpers ---------- */
+function show(id){["home","yearSel","quiz","result","stats"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});window.scrollTo(0,0);if(id==="home")renderHome();}
+document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t){stopTimer();show(t.getAttribute("data-go"));}});
+function circ(n){return "①②③④⑤⑥⑦⑧⑨"[n-1]||String(n)}
+function ql(q){return q.t.indexOf(q.c)===0?q.t:q.c+"｜"+q.t}
+function qname(q){return PK[q.y].name+" 第"+q.d+"問 問"+q.q}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function rankOf(xp){var r=RANKS[0],n=null;for(var i=0;i<RANKS.length;i++){if(xp>=RANKS[i][0]){r=RANKS[i];n=RANKS[i+1]||null}}return{r:r,n:n}}
+function fmt(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* ---------- home ---------- */
+function renderHome(){
+  var done=0,cor=0,att=0,wrong=0;
+  Object.keys(S.h).forEach(function(k){if(!BYID[k])return;var h=S.h[k];done++;att+=h.a;cor+=h.c;if(!h.last)wrong++;});
+  var rk=rankOf(S.xp);
+  $("rankName").textContent=rk.r[1];
+  $("xpText").textContent=S.xp+" XP"+(rk.n?"（次まで "+(rk.n[0]-S.xp)+"）":"");
+  $("xpBar").style.width=(rk.n?((S.xp-rk.r[0])/(rk.n[0]-rk.r[0])*100):100)+"%";
+  $("stDone").textContent=done+"/"+QDATA.length;
+  $("stRate").textContent=att?Math.round(cor/att*100)+"%":"-";
+  $("stCombo").textContent=S.best;
+  $("stWrong").textContent=wrong;
+  $("wrongN").textContent="（"+wrong+"問）";
+  $("starN").textContent="（"+Object.keys(S.star).filter(function(k){return BYID[k]}).length+"問）";
+  var ys=PIDS.filter(function(x){return /^\d{4}$/.test(x)}).sort();
+  $("stamp").textContent=ys.length?(ys[0]===ys[ys.length-1]?ys[0]:ys[0]+"–"+ys[ys.length-1]):"";
+  $("packInfo").innerHTML="<b>読み込んだ問題パック</b><br>"+PACKS.map(function(p){return esc(p.name+" "+p.label+" "+(p.exam||""))+"："+p.count+"問"+(p.note?"<br>　<span style='opacity:.75'>"+esc(p.note)+"</span>":"")}).join("<br>")+
+    (LOAD_ERRORS.length?"<div style='color:#c0392b;margin-top:6px'><b>⚠ 読み込みの問題</b><br>"+LOAD_ERRORS.map(esc).join("<br>")+"</div>":"");
+  renderFilters();
+}
+function chipGroup(el,items,isOn,onTap){
+  el.innerHTML="";
+  items.forEach(function(it){
+    var b=document.createElement("button");b.className="chip"+(isOn(it.v)?" on":"");b.textContent=it.t;
+    b.onclick=function(){onTap(it.v);save();renderFilters();};el.appendChild(b);
+  });
+}
+function toggleOff(off,all,v){var i=off.indexOf(v);if(i>=0)off.splice(i,1);else if(all.filter(function(x){return off.indexOf(x)<0}).length>1)off.push(v);}
+function renderFilters(){
+  var f=S.f;
+  chipGroup($("fYears"),PACKS.map(function(p){return{v:p.id,t:p.short||p.id}}),function(v){return f.off.indexOf(v)<0},function(v){toggleOff(f.off,PIDS,v)});
+  chipGroup($("fCats"),CATS.map(function(c){return{v:c,t:c}}),function(v){return f.offc.indexOf(v)<0},function(v){toggleOff(f.offc,CATS,v)});
+  chipGroup($("fNum"),[5,10,20,30].map(function(n){return{v:n,t:n+"問"}}),function(v){return f.num===v},function(v){f.num=v});
+  chipGroup($("fPri"),[{v:"none",t:"ランダム"},{v:"new",t:"未回答を優先"},{v:"weak",t:"苦手を優先"}],function(v){return f.pri===v},function(v){f.pri=v});
+  $("poolCount").textContent="対象 "+pool().length+" 問";
+}
+function pool(){var f=S.f;return QDATA.filter(function(q){return f.off.indexOf(q.y)<0&&f.offc.indexOf(q.c)<0})}
+
+$("mRandom").onclick=function(){
+  var p=shuffle(pool().slice());
+  if(S.f.pri==="new"){p.sort(function(a,b){return (S.h[a.id]?1:0)-(S.h[b.id]?1:0)})}
+  if(S.f.pri==="weak"){p.sort(function(a,b){return weak(b)-weak(a)})}
+  start(p.slice(0,S.f.num).map(function(q){return q.id}),"practice","ランダム道場");
+};
+function weak(q){var h=S.h[q.id];if(!h)return 0.5;return (h.last?0:1)+(h.a-h.c)/(h.a+1);}
+$("mWrong").onclick=function(){
+  var ids=Object.keys(S.h).filter(function(k){return !S.h[k].last&&BYID[k]});
+  if(!ids.length){toast("復習する問題はまだありません");return;}
+  start(shuffle(ids),"practice","復習モード");
+};
+$("mStar").onclick=function(){
+  var ids=Object.keys(S.star).filter(function(k){return BYID[k]});
+  if(!ids.length){toast("ブックマークはまだありません");return;}
+  start(ids.sort(),"practice","ブックマーク");
+};
+$("mYear").onclick=function(){
+  var el=$("yearList");el.innerHTML="";
+  PACKS.forEach(function(p){
+    var qs=QDATA.filter(function(q){return q.y===p.id});
+    if(!qs.length)return;
+    var best=null;S.exams.forEach(function(e){if(String(e.y)===p.id&&(best===null||e.s>best.s))best=e});
+    var b=document.createElement("button");b.className="yr";
+    b.innerHTML="<em>"+(best?"ベスト "+best.s+"/"+best.n:"未挑戦")+"</em><b>"+esc(p.name)+"</b><span>"+esc(p.label+" "+(p.exam||""))+" ・ "+qs.length+"問 ・ "+(p.minutes||60)+"分</span>";
+    b.onclick=function(){start(qs.map(function(q){return q.id}),"exam",p.name+" 本番演習",p.id)};
+    el.appendChild(b);
+  });
+  show("yearSel");
+};
+$("mStats").onclick=function(){renderStats();show("stats");};
+
+/* ---------- quiz engine ---------- */
+var R=null,timerId=null;
+function start(ids,mode,label,pack){
+  if(!ids.length){toast("条件に合う問題がありません");return;}
+  R={ids:ids,mode:mode,label:label,pack:pack||null,limit:((pack&&PK[pack].minutes)||60)*60,i:0,ans:{},res:{},combo:0,maxCombo:0,xp:0,t0:Date.now(),qt0:Date.now(),zoom:1};
+  ids.forEach(function(id){R.ans[id]=BYID[id].m.map(function(){return 0})});
+  $("qModeT").textContent=label;
+  $("qDots").classList.toggle("hidden",mode!=="exam");
+  updCombo();
+  show("quiz");
+  startTimer();
+  renderQ();
+}
+function cur(){return BYID[R.ids[R.i]]}
+function renderQ(){
+  var q=cur(),id=q.id,ex=R.mode==="exam",p=PK[q.y];
+  $("qProgT").textContent=(R.i+1)+" / "+R.ids.length;
+  $("qProg").style.width=((R.i+1)/R.ids.length*100)+"%";
+  var h=S.h[id];
+  $("qMeta").innerHTML='<span class="tag">'+esc(p.name+" "+p.label)+'</span><span class="tag">第'+q.d+"問 問"+q.q+'</span><span class="tag cat">'+esc(ql(q))+"</span>"+
+    (h&&!ex?'<span class="tag seen">'+(h.last?"前回○":"前回×")+"</span>":"")+'<span class="timer" id="qTimer"></span>';
+  $("qImg").src="data:image/jpeg;base64,"+IMGS[q.y][q.no];
+  applyZoom();
+  R.qt0=Date.now();
+  renderSheet();
+  renderDots();
+  tick();
+  window.scrollTo(0,0);$("qImgWrap").scrollLeft=0;
+}
+function renderDots(){
+  if(R.mode!=="exam")return;
+  var el=$("qDots");el.innerHTML="";
+  R.ids.forEach(function(id,k){
+    var b=document.createElement("button");b.textContent=k+1;
+    if(R.ans[id].every(function(v){return v>0}))b.className="done";
+    if(k===R.i)b.className+=" cur";
+    b.onclick=function(){R.i=k;renderQ()};el.appendChild(b);
+  });
+}
+function renderSheet(){
+  var q=cur(),id=q.id,graded=R.res[id]!==undefined&&R.mode!=="exam";
+  var rows=$("mRows");rows.innerHTML="";
+  q.m.forEach(function(mk,k){
+    var row=document.createElement("div");row.className="mrow";
+    row.innerHTML='<div class="mno">'+mk[0]+'</div>';
+    var bb=document.createElement("div");bb.className="bubbles";
+    for(var n=1;n<=9;n++){(function(n){
+      var b=document.createElement("button");b.className="bub";b.textContent=n;
+      var sel=R.ans[id][k]===n;
+      if(graded){
+        if(n===mk[1])b.className+=" ans"+(sel?" right":"");
+        else if(sel)b.className+=" wrong";
+      }else if(sel)b.className+=" sel";
+      b.onclick=function(){if(graded)return;R.ans[id][k]=(R.ans[id][k]===n?0:n);renderSheet();renderDots();};
+      bb.appendChild(b);})(n);}
+    row.appendChild(bb);rows.appendChild(row);
+  });
+  $("qStar").textContent=S.star[id]?"★ ブックマーク中":"☆ ブックマーク";
+  var acts=$("qActs"),fb=$("fbBox");acts.innerHTML="";fb.innerHTML="";
+  var filled=R.ans[id].every(function(v){return v>0});
+  if(R.mode==="exam"){
+    addBtn(acts,"‹","btn ghost",R.i===0,function(){R.i--;renderQ()});
+    if(R.i<R.ids.length-1)addBtn(acts,filled?"次へ ›":"とばして次へ ›","btn",false,function(){R.i++;renderQ()});
+    addBtn(acts,"採点する","btn red",false,finishExam);
+  }else if(!graded){
+    addBtn(acts,"答え合わせ","btn",!filled,grade);
+  }else{
+    var ok=R.res[id];
+    fb.innerHTML='<div class="fb '+(ok?"ok":"ng")+'"><span class="big">'+(ok?"○":"×")+'</span>'+(ok?"正解！":"正解は "+q.m.map(function(m){return circ(m[1])}).join("・"))+
+      (R.lastGain?'<span class="gain">+'+R.lastGain+" XP</span>":"")+'</div>'+
+      (q.ex?'<div class="links"><a href="'+esc(q.ex)+'" target="_blank" rel="noopener">解説を読む（外部サイト）↗</a></div>':"");
+    if(R.mode==="review"){var sv=R.back;addBtn(acts,"‹ 結果にもどる","btn",false,function(){R=sv;show("result")});}
+    else addBtn(acts,R.i<R.ids.length-1?"次の問題 ›":"結果を見る","btn",false,next);
+  }
+  setTimeout(function(){document.documentElement.style.setProperty("--sheet-h",($("sheet").offsetHeight+16)+"px")},0);
+}
+function addBtn(p,t,c,dis,fn){var b=document.createElement("button");b.className=c;b.textContent=t;b.disabled=!!dis;b.onclick=fn;p.appendChild(b);}
+function record(q,ok){var h=S.h[q.id]||{a:0,c:0,last:false};h.a++;if(ok)h.c++;h.last=ok;S.h[q.id]=h;}
+function isRight(q,a){return q.m.every(function(m,k){return a[k]===m[1]})}
+function grade(){
+  var q=cur(),id=q.id,ok=isRight(q,R.ans[id]);
+  R.res[id]=ok;record(q,ok);
+  if(ok){R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);var g=10+Math.min(R.combo-1,10)*2;R.lastGain=g;R.xp+=g;S.xp+=g;}
+  else{R.combo=0;R.lastGain=0;}
+  if(R.combo>S.best)S.best=R.combo;
+  save();pop(ok);updCombo();renderSheet();
+}
+function updCombo(){var c=$("qCombo");c.textContent=R&&R.combo>=2?"🔥 "+R.combo+"コンボ":"";c.classList.toggle("hot",!!R&&R.combo>=5);}
+function next(){if(R.i<R.ids.length-1){R.i++;renderQ();}else finish();}
+function finishExam(){
+  var un=R.ids.filter(function(id){return !R.ans[id].every(function(v){return v>0})}).length;
+  if(!window.confirm(un?"未解答が "+un+" 問あります。採点しますか？":"採点しますか？"))return;
+  R.ids.forEach(function(id){var q=BYID[id],ok=isRight(q,R.ans[id]);R.res[id]=ok;record(q,ok);if(ok){R.xp+=10;S.xp+=10;}});
+  var s=R.ids.filter(function(id){return R.res[id]}).length;
+  S.exams.push({y:R.pack,s:s,n:R.ids.length,t:Math.round((Date.now()-R.t0)/1000),d:Date.now()});
+  save();finish();
+}
+function finish(){
+  stopTimer();
+  var n=R.ids.length,s=R.ids.filter(function(id){return R.res[id]}).length,rate=s/n;
+  $("resMode").textContent=R.label;
+  $("resScore").innerHTML=s+"<small>/"+n+"</small>";
+  $("resSub").textContent="正答率 "+Math.round(rate*100)+"%　・　+"+R.xp+" XP"+(R.mode!=="exam"?"　・　最大 "+R.maxCombo+" コンボ":"")+"　・　"+fmt((Date.now()-R.t0)/1000);
+  $("resHanko").textContent=rate>=0.9?"秀":rate>=0.75?"優":rate>=0.6?"良":rate>=0.4?"可":"再挑戦";
+  var el=$("resList");el.innerHTML="";
+  R.ids.forEach(function(id){
+    var q=BYID[id],ok=R.res[id],a=R.ans[id];
+    var b=document.createElement("button");b.className="ritem";
+    b.innerHTML='<span class="mk '+(ok?"o":"x")+'">'+(ok?"○":"×")+'</span><span class="nm">'+esc(qname(q))+'<br><span class="an">'+esc(ql(q))+'</span></span><span class="an">あなた '+a.map(function(v){return v?circ(v):"－"}).join("")+"<br>正解 "+q.m.map(function(m){return circ(m[1])}).join("")+"</span>";
+    b.onclick=function(){review(id)};el.appendChild(b);
+  });
+  var wrong=R.ids.filter(function(id){return !R.res[id]});
+  $("resRetry").disabled=!wrong.length;
+  $("resRetry").onclick=function(){start(wrong,"practice","間違い直し")};
+  show("result");
+}
+function review(id){
+  var saved=R;
+  R={ids:[id],mode:"review",label:"見直し",i:0,ans:{},res:{},combo:0,maxCombo:0,xp:0,t0:Date.now(),qt0:Date.now(),zoom:1,back:saved,lastGain:0};
+  R.ans[id]=saved.ans[id].slice();R.res[id]=saved.res[id];
+  $("qModeT").textContent="見直し";$("qDots").classList.add("hidden");$("qCombo").textContent="";
+  show("quiz");renderQ();
+}
+$("qQuit").onclick=function(){
+  if(R&&R.back){R=R.back;show("result");return;}
+  if(R&&!window.confirm("中断してホームにもどりますか？（解いた分の記録は残ります）"))return;
+  stopTimer();show("home");
+};
+$("qStar").onclick=function(){var id=cur().id;if(S.star[id])delete S.star[id];else S.star[id]=1;save();renderSheet();};
+
+/* zoom */
+Array.prototype.forEach.call(document.querySelectorAll(".zoom button"),function(b){b.onclick=function(){R.zoom=parseFloat(b.getAttribute("data-z"));applyZoom();}});
+function applyZoom(){$("qImg").style.width=(R.zoom*100)+"%";}
+
+/* timer */
+function startTimer(){stopTimer();timerId=setInterval(tick,1000);}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null;}}
+function tick(){
+  var el=$("qTimer");if(!el||!R)return;
+  if(R.mode==="exam"){var left=R.limit-(Date.now()-R.t0)/1000;el.textContent="残り "+(left<0?"-":"")+fmt(Math.abs(left));el.classList.toggle("over",left<300);}
+  else if(R.mode==="practice"){var t=(Date.now()-R.qt0)/1000;el.textContent="⏱ "+fmt(t);el.classList.toggle("over",t>120);}
+  else el.textContent="";
+}
+
+/* pop / toast */
+var popT;
+function pop(ok){var p=$("pop");p.removeAttribute("style");p.textContent=ok?"○":"×";p.className="pop "+(ok?"o":"x")+" show";clearTimeout(popT);popT=setTimeout(function(){p.className="pop"},650);}
+function toast(m){var p=$("pop");p.setAttribute("style","font-size:18px;background:#1f3a2e;color:#fff;padding:12px 18px;border-radius:12px");p.textContent=m;p.className="pop show";clearTimeout(popT);popT=setTimeout(function(){p.className="pop";p.removeAttribute("style")},1600);}
+
+/* ---------- stats ---------- */
+function agg(filter){var a=0,c=0,n=0,tot=0;QDATA.forEach(function(q){if(!filter(q))return;tot++;var h=S.h[q.id];if(h){n++;a+=h.a;c+=h.c;}});return{a:a,c:c,n:n,tot:tot};}
+function srow(name,g){var p=g.a?Math.round(g.c/g.a*100):0;return '<div class="srow"><span class="nm">'+esc(name)+'</span><span class="bb"><i style="width:'+p+'%"></i></span><span class="pc">'+(g.a?p+"%":"-")+"　"+g.n+"/"+g.tot+"問</span></div>";}
+function renderStats(){
+  $("sCat").innerHTML=CATS.map(function(c){return srow(c,agg(function(q){return q.c===c}))}).join("");
+  $("sYear").innerHTML=PACKS.map(function(p){return srow(p.name,agg(function(q){return q.y===p.id}))}).join("");
+  $("sExam").innerHTML=S.exams.length?S.exams.slice().reverse().slice(0,12).map(function(e){var d=new Date(e.d),p=PK[String(e.y)];return '<div class="srow"><span class="nm">'+esc(p?p.name:e.y)+'</span><span style="flex:1">'+e.s+" / "+e.n+'問</span><span class="pc">'+fmt(e.t)+"　"+(d.getMonth()+1)+"/"+d.getDate()+"</span></div>"}).join(""):'<div class="note">まだ記録がありません。</div>';
+}
+$("sReset").onclick=function(){if(window.confirm("成績・XP・ブックマークをすべて消去します。よろしいですか？")){try{localStorage.removeItem(KEY)}catch(e){}S=load();renderStats();}};
+
+$("loading").style.display="none";
+renderHome();
+}
+</script>
+</body>
+</html>
