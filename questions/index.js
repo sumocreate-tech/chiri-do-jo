@@ -191,7 +191,7 @@ window.QUESTION_PACKS = [
 
 // ↓↓↓ 「間違いを報告」の送り先（■ F 参照）。使わない項目は "" のままにする ↓↓↓
 window.FEEDBACK = {
-  form:   { action: "", entry: "" },   // Googleフォーム（■ F 参照）
+  form:   { action: "https://docs.google.com/forms/d/e/1FAIpQLSfBk70lY4yQH37KUWqwdaCFUF-_FT_sL_kumVp7TkZJPQ018w/formResponse", entry: "entry.1735814009" },   // Googleフォーム（■ F 参照）
   github: "",   // 例: "ek-user/kyoute-chiri-dojo"
   label:  "",   // 例: "報告"
   email:  ""    // 例: "xxx@example.com"
