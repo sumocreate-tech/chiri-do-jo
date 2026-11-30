@@ -8,10 +8,10 @@
  *   index.html                 … ゲーム本体。問題の追加では触らない
  *   questions/
  *     index.js                 … このファイル。読み込む問題パックの一覧
- *     2021.js 〜 2026.js       … 問題パック（1年分 = 1ファイル。正解データ＋問題画像）
+ *     2016.js 〜 2026.js       … 問題パック（1年分 = 1ファイル。正解データ＋問題画像）
  *   tools/
  *     make_pack.py             … PDF → 問題パックを作るスクリプト
- *     configs/2021.json 〜     … 各パックの設定（正解・大問タイトル・分野・解説URLなど）
+ *     configs/2016.json 〜     … 各パックの設定（正解・大問タイトル・分野・解説URLなど）
  *     out/                     … スクリプトが作る確認用画像（GitHub に上げなくてよい）
  *   pdf/                       … 元の PDF 置き場（GitHub に上げなくてよい）
  *
@@ -62,6 +62,9 @@
  *          ・表紙や訂正ページを除く → "skip_pages": [1]
  *          ・訂正ページを問題の後ろにつける → "append_pages": [{"q": 26, "page": 1}]
  *                                             （q は通し番号。2024.json に実例あり）
+ *          ・見開き（A4横に2ページ並び）の PDF → "spread": true を足す
+ *            （左→右の順に半分ずつ1ページとして数える。page 番号も割った後の通し番号。
+ *              2016〜2020.json に実例あり。表紙・注意事項の2ページ分は skip_pages [1, 2]）
  *        y は 150dpi で画像にした時の上からの位置（ページ全体の高さは約 1500）。
  *        ログに出た近くの行の y を参考にすればよい。直したらもう一度 A-3。
  *
@@ -173,6 +176,11 @@
 
 // ↓↓↓ ここが実際の設定。読み込む問題パックのファイル名（questions/ フォルダ内）↓↓↓
 window.QUESTION_PACKS = [
+  "2016.js",
+  "2017.js",
+  "2018.js",
+  "2019.js",
+  "2020.js",
   "2021.js",
   "2022.js",
   "2023.js",
@@ -183,7 +191,7 @@ window.QUESTION_PACKS = [
 
 // ↓↓↓ 「間違いを報告」の送り先（■ F 参照）。使わない項目は "" のままにする ↓↓↓
 window.FEEDBACK = {
-  form:   { action: "https://docs.google.com/forms/d/e/1FAIpQLSfBk70lY4yQH37KUWqwdaCFUF-_FT_sL_kumVp7TkZJPQ018w/formResponse", entry: "entry.1735814009" },   // Googleフォーム（■ F 参照）
+  form:   { action: "", entry: "" },   // Googleフォーム（■ F 参照）
   github: "",   // 例: "ek-user/kyoute-chiri-dojo"
   label:  "",   // 例: "報告"
   email:  ""    // 例: "xxx@example.com"
