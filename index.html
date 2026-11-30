@@ -21,23 +21,23 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 
 /* ---------- header ---------- */
-.top{background:var(--green);color:#f3ecd8;padding:18px 16px 16px;
+.top{background:var(--green);color:#fff;padding:18px 16px 16px;
   padding-top:calc(18px + env(safe-area-inset-top))}
 .top .in{max-width:720px;margin:0 auto}
 .brand{display:flex;align-items:flex-end;justify-content:space-between}
 .brand h1{margin:0;font-size:22px;letter-spacing:.06em;font-weight:800}
-.brand h1 small{display:block;font-size:12px;font-weight:600;opacity:.75;letter-spacing:.2em;margin-bottom:4px}
-.stamp{border:2px solid var(--mark);color:#ffb7a8;border-radius:6px;padding:4px 8px;
+.brand h1 small{display:block;font-size:12.5px;font-weight:800;color:#d6eddf;letter-spacing:.2em;margin-bottom:4px}
+.stamp{border:2px solid #ff9d88;color:#fff;background:rgba(210,70,47,.55);border-radius:6px;padding:4px 8px;
   font-size:12px;font-weight:800;transform:rotate(-4deg);letter-spacing:.1em}
 .rankbox{margin-top:14px;background:rgba(255,255,255,.07);border-radius:12px;padding:12px 14px}
 .rankrow{display:flex;justify-content:space-between;align-items:baseline}
 .rankname{font-size:18px;font-weight:800}
-.xp{font-size:13px;opacity:.85}
+.xp{font-size:13px;font-weight:700;color:#e6f3ea}
 .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#e9b949,#f4d58a);width:0;transition:width .6s}
-.mini{display:flex;margin-top:10px;font-size:12px;opacity:.9}
+.mini{display:flex;margin-top:10px;font-size:12px;font-weight:700;color:#d6eddf}
 .mini div{flex:1}
-.mini b{display:block;font-size:18px}
+.mini b{display:block;font-size:18px;color:#fff}
 
 /* ---------- cards / home ---------- */
 .sec{margin-top:22px}
@@ -50,8 +50,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .mode .ic{font-size:20px}
 .mode h3{margin:4px 0 3px;font-size:15px}
 .mode p{margin:0;font-size:12px;color:var(--sub);line-height:1.5}
-.mode.main{grid-column:1/-1;background:var(--green2);color:#fff;border-color:var(--green)}
-.mode.main p{color:#d9e8de}
+.mode.main{grid-column:1/-1}
 .chips{display:flex;flex-wrap:wrap;margin:-4px}
 .chip{margin:4px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper2);
   font-size:13px;font-weight:700;color:var(--sub)}
@@ -65,16 +64,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .yr{background:var(--paper2);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left}
 .yr b{font-size:18px}.yr span{display:block;font-size:12px;color:var(--sub);margin-top:2px}
 .yr em{float:right;font-style:normal;font-size:12px;color:var(--green2);font-weight:800;margin-top:4px}
-.back{font-size:14px;color:var(--green2);font-weight:800;padding:6px 0}
+.back{display:inline-block;font-size:17px;font-weight:800;padding:10px 20px;margin-bottom:10px;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+.back:active{background:rgba(255,255,255,.3)}
 
 /* ---------- quiz ---------- */
 #quiz{padding-bottom:0}
-.qbar{position:sticky;top:0;z-index:5;background:var(--green);color:#f3ecd8;
+.qbar{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;
   padding:5px 12px;padding-top:calc(5px + env(safe-area-inset-top))}
 .qbar .in{max-width:720px;margin:0 auto;display:flex;align-items:center}
-.qbar .x{font-size:20px;padding:2px 10px 2px 0;color:#f3ecd8}
+.qbar .x{font-size:15px;font-weight:800;padding:8px 14px;margin-right:12px;color:#fff;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.5);border-radius:10px;white-space:nowrap}
 .qbar .prog{flex:1}
-.qbar .prog .t{font-size:12px;opacity:.85;display:flex;justify-content:space-between}
+.qbar .prog .t{font-size:12.5px;font-weight:700;display:flex;justify-content:space-between}
 .qbar .prog .bar{margin-top:5px;height:6px}
 .qbar .combo{margin-left:12px;font-weight:800;font-size:13px;min-width:62px;text-align:right}
 .qbar .combo.hot{color:#ffcf6b}
@@ -229,9 +229,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 
 <!-- ================= SETUP（モード選択のあとの詳細設定） ================= -->
 <section id="setup" class="hidden">
-  <div class="top"><div class="in"><button class="back" style="color:#f3ecd8" data-go="home">‹ もどる</button>
+  <div class="top"><div class="in"><button class="back" data-go="home">‹ もどる</button>
     <div class="brand"><h1><small>詳細設定</small><span id="suTitle"></span></h1></div>
-    <div class="suDesc" id="suDesc" style="color:#d9e8de"></div></div></div>
+    <div class="suDesc" id="suDesc" style="color:#fff;font-weight:600"></div></div></div>
   <div class="wrap" style="padding-bottom:110px">
     <div class="sec hidden" id="suExamBox"><h2>① 年度をえらぶ</h2><div class="yearlist" id="yearList"></div></div>
     <div class="sec" id="suFilterBox"><h2>出題条件</h2>
@@ -249,7 +249,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 <!-- ================= QUIZ ================= -->
 <section id="quiz" class="hidden">
   <div class="qbar"><div class="in">
-    <button class="x" id="qQuit">✕</button>
+    <button class="x" id="qQuit">‹ もどる</button>
     <div class="prog"><div class="t"><span id="qProgT">1 / 10</span><span id="qModeT"></span></div><div class="bar"><i id="qProg"></i></div></div>
     <div class="combo" id="qCombo"></div>
   </div></div>
@@ -290,7 +290,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 
 <!-- ================= STATS ================= -->
 <section id="stats" class="hidden">
-  <div class="top"><div class="in"><button class="back" style="color:#f3ecd8" data-go="home">‹ もどる</button>
+  <div class="top"><div class="in"><button class="back" data-go="home">‹ もどる</button>
     <div class="brand"><h1><small>成績</small>きみの地理力</h1></div></div></div>
   <div class="wrap">
     <div class="sec"><h2>分野別</h2><div class="panel" id="sCat"></div></div>
@@ -395,8 +395,25 @@ function load(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ---------- helpers ---------- */
-function show(id){["home","setup","quiz","result","stats"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});window.scrollTo(0,0);if(id==="home")renderHome();}
-document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t){stopTimer();show(t.getAttribute("data-go"));}});
+var VIEW="home";
+function show(id,mode){
+  ["home","setup","quiz","result","stats"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});
+  window.scrollTo(0,0);if(id==="home")renderHome();
+  if(mode!=="pop"){try{var st={v:id};if(mode==="replace"||id===VIEW)history.replaceState(st,"");else history.pushState(st,"");}catch(e){}}
+  VIEW=id;
+}
+try{history.replaceState({v:"home"},"")}catch(e){}
+window.addEventListener("popstate",function(e){
+  var v=(e.state&&e.state.v)||"home";
+  if(VIEW==="quiz"&&R&&R.mode==="exam"&&!Object.keys(R.res).length&&!R.back){
+    if(!window.confirm("採点前です。中断してもどりますか？（この回答は消えます）")){try{history.pushState({v:"quiz"},"")}catch(x){}return;}
+  }
+  if(VIEW==="quiz")stopTimer();
+  if(v==="result"){if(R&&R.back)R=R.back;if(!R||!R.ids||R.mode==="review")v="home";}
+  else if(v==="quiz")v="home";
+  show(v,"pop");
+});
+document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t){var g=t.getAttribute("data-go");if(g==="home"&&(VIEW==="setup"||VIEW==="stats")&&history.length>1){history.back();return;}stopTimer();show(g);}});
 function circ(n){return "①②③④⑤⑥⑦⑧⑨"[n-1]||String(n)}
 function ql(q){return q.t.indexOf(q.c)===0?q.t:q.c+"｜"+q.t}
 function qname(q){return PK[q.y].name+" 第"+q.d+"問 問"+q.q}
@@ -581,7 +598,7 @@ function renderSheet(){
       (R.lastGain?'<span class="gain">+'+R.lastGain+" XP</span>":"")+'</div>'+
       '<div class="links">'+(q.ex?'<a href="'+esc(q.ex)+'" target="_blank" rel="noopener">解説を読む（外部サイト）↗</a>':"")+'<button class="rep" id="qRep">'+((S.rep&&S.rep[id])?"🚩 報告済み":"🚩 間違いを報告")+'</button></div>';
     $("qRep").onclick=function(){openFb(q)};
-    if(R.mode==="review"){var sv=R.back;addBtn(acts,"‹ 結果にもどる","btn",false,function(){R=sv;show("result")});}
+    if(R.mode==="review"){var sv=R.back;addBtn(acts,"‹ 結果にもどる","btn",false,function(){history.back();});}
     else addBtn(acts,R.i<R.ids.length-1?"次の問題 ›":"結果を見る","btn",false,next);
   }
   setTimeout(function(){document.documentElement.style.setProperty("--sheet-h",($("sheet").offsetHeight+16)+"px")},0);
@@ -624,7 +641,7 @@ function finish(){
   var wrong=R.ids.filter(function(id){return !R.res[id]});
   $("resRetry").disabled=!wrong.length;
   $("resRetry").onclick=function(){start(wrong,"practice","間違い直し")};
-  show("result");
+  show("result","replace");
 }
 function review(id){
   var saved=R;
@@ -634,7 +651,7 @@ function review(id){
   show("quiz");renderQ();
 }
 $("qQuit").onclick=function(){
-  if(R&&R.back){R=R.back;show("result");return;}
+  if(R&&R.back){history.back();return;}
   if(R&&!window.confirm("中断してホームにもどりますか？（解いた分の記録は残ります）"))return;
   stopTimer();show("home");
 };
