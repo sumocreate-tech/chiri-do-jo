@@ -165,6 +165,24 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .links{display:flex;align-items:center;flex-wrap:wrap}
 .links a{margin-right:auto}
 .links .rep{border:1.5px solid var(--mark);color:var(--mark);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;background:#fff}
+/* table (復習・ブックマーク) */
+.tools{display:flex;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.tools .chip{margin:0 8px 0 0;padding:7px 12px}
+.tools .tn{font-size:12px;color:var(--sub);font-weight:700}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1.5px solid var(--line);border-radius:10px;background:var(--paper2)}
+#tbl{border-collapse:collapse;width:100%;font-size:12px}
+#tbl th{background:#e6ddc6;padding:9px 4px;white-space:nowrap;cursor:pointer;border-bottom:2px solid #c9bd9f;border-right:1px solid #d3c8ae;text-align:left;color:#3d3828;font-weight:800;user-select:none}
+#tbl th.nos{cursor:default}
+#tbl td{padding:7px 4px;border-bottom:1px solid var(--line);border-right:1px solid #ece4cf;vertical-align:middle}
+#tbl tbody tr:nth-child(even) td{background:#faf5e8}
+#tbl tr.off td{opacity:.4}
+#tbl td.c{text-align:center;white-space:nowrap}
+#tbl td.nw{white-space:nowrap}
+#tbl .ttl{min-width:96px;line-height:1.4}
+#tbl input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#tbl .go1{background:var(--green);color:#fff;border-radius:7px;padding:6px 9px;font-weight:800;font-size:12px;white-space:nowrap}
+#tbl .stb{font-size:18px;color:var(--gold);padding:0 4px}
+#tbl .o{color:var(--ok);font-weight:900}#tbl .x{color:var(--ng);font-weight:900}
 /* feedback modal */
 .modal{position:fixed;inset:0;z-index:30;background:rgba(20,28,24,.55);display:flex;align-items:flex-end;justify-content:center}
 .modal .box{background:var(--paper2);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
@@ -234,6 +252,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
     <div class="suDesc" id="suDesc" style="color:#fff;font-weight:600"></div></div></div>
   <div class="wrap" style="padding-bottom:110px">
     <div class="sec hidden" id="suExamBox"><h2>① 年度をえらぶ</h2><div class="yearlist" id="yearList"></div></div>
+    <div class="sec hidden" id="suTableBox"><h2 id="tblH">問題一覧</h2>
+      <div class="tools"><button class="chip" id="tAll">全選択</button><button class="chip" id="tNone">全解除</button><span class="tn" id="tNote">見出しタップで並べ替え・▶で1問だけ</span></div>
+      <div class="tblwrap"><table id="tbl"></table></div>
+    </div>
     <div class="sec" id="suFilterBox"><h2>出題条件</h2>
       <div class="panel">
         <div class="lbl">年度</div><div class="chips" id="fYears"></div>
@@ -452,8 +474,8 @@ function toggleOff(off,all,v){var i=off.indexOf(v);if(i>=0)off.splice(i,1);else 
 var SU={mode:"random",exam:null};
 var MODES={
   random:{t:"ランダム道場",d:"条件を決めて、ランダムに出題。1問ごとに答え合わせ、連続正解でコンボボーナス。"},
-  wrong:{t:"復習モード",d:"最後に間違えた問題だけを出題します。絞り込みたいときは条件を変えてください。"},
-  star:{t:"ブックマーク",d:"印をつけた問題を出題します。絞り込みたいときは条件を変えてください。"},
+  wrong:{t:"復習モード",d:"最後に間違えた問題の一覧です。出題したい問題にチェックを入れてスタート。行の「▶」でその1問だけ解けます。"},
+  star:{t:"ブックマーク",d:"ブックマークした問題の一覧です。出題したい問題にチェックを入れてスタート。★で印を外せます。"},
   exam:{t:"本番演習",d:"1年分を通しで解きます。制限時間つきで、採点は最後にまとめて。時間切れでも続けられます（タイマーが赤くなるだけ）。"}
 };
 function basePool(){
@@ -469,7 +491,10 @@ function openSetup(mode){
   $("suTitle").textContent=MODES[mode].t;$("suDesc").textContent=MODES[mode].d;
   var ex=mode==="exam";
   $("suExamBox").classList.toggle("hidden",!ex);
-  $("suFilterBox").classList.toggle("hidden",ex);
+  var tb=(mode==="wrong"||mode==="star");
+  $("suFilterBox").classList.toggle("hidden",ex||tb);
+  $("suTableBox").classList.toggle("hidden",!tb);
+  if(tb){SU.rows=basePool().slice();SU.sel={};SU.rows.forEach(function(q){SU.sel[q.id]=true});SU.sort={k:"id",d:1};$("tblH").textContent=(mode==="wrong"?"間違えた問題":"ブックマークした問題")+"一覧";}
   if(ex){
     var ok=PACKS.some(function(p){return p.id===SU.exam&&p.count});
     if(!ok){var f=PACKS.filter(function(p){return p.count})[0];SU.exam=f?f.id:null;}
@@ -488,7 +513,50 @@ function renderExamList(){
     el.appendChild(b);
   });
 }
+function rateOf(q){var h=S.h[q.id];return h&&h.a?h.c/h.a:-1}
+function sortRows(){
+  var k=SU.sort.k,d=SU.sort.d;
+  SU.rows.sort(function(a,b){
+    var x,y;
+    if(k==="y"){x=a.y;y=b.y}else if(k==="c"){x=a.c;y=b.c}else if(k==="r"){x=rateOf(a);y=rateOf(b)}else if(k==="l"){x=(S.h[a.id]&&S.h[a.id].last)?1:0;y=(S.h[b.id]&&S.h[b.id].last)?1:0}else{x=a.id;y=b.id}
+    if(x===y)return a.id<b.id?1:-1;
+    return (x<y?-1:1)*d;
+  });
+}
+function renderTable(){
+  sortRows();
+  var star=SU.mode==="star",cols=[["","",1],["id","問題"],["c","分野・内容"],["l","前回"],["r","正答率"]];
+  if(star)cols.push(["","★",1]);
+  cols.push(["","",1]);
+  var h="<thead><tr>"+cols.map(function(c){
+    var mark=(c[0]&&SU.sort.k===c[0])?(SU.sort.d>0?" ▲":" ▼"):"";
+    return '<th'+(c[0]?' data-k="'+c[0]+'"':' class="nos"')+'>'+c[1]+mark+"</th>";
+  }).join("")+"</tr></thead><tbody>";
+  SU.rows.forEach(function(q){
+    var hh=S.h[q.id]||{a:0,c:0,last:false},on=SU.sel[q.id];
+    h+='<tr data-id="'+q.id+'"'+(on?"":' class="off"')+'><td class="c"><input type="checkbox" data-ck="'+q.id+'"'+(on?" checked":"")+'></td>'+
+      '<td class="nw"><b>'+esc(PK[q.y].name)+'</b><br>第'+q.d+'問 問'+q.q+'</td><td class="ttl">'+esc(ql(q))+'</td>'+
+      '<td class="c">'+(hh.a?(hh.last?'<span class="o">○</span>':'<span class="x">×</span>'):"－")+'</td>'+
+      '<td class="nw">'+(hh.a?Math.round(hh.c/hh.a*100)+"%<br>"+hh.c+"/"+hh.a:"－")+'</td>'+
+      (star?'<td class="c"><button class="stb" data-st="'+q.id+'">'+(S.star[q.id]?"★":"☆")+"</button></td>":"")+
+      '<td class="c"><button class="go1" data-go1="'+q.id+'">▶</button></td></tr>';
+  });
+  $("tbl").innerHTML=h+"</tbody>";
+  var n=SU.rows.filter(function(q){return SU.sel[q.id]}).length;
+  $("poolCount").textContent="選択 "+n+" / "+SU.rows.length+" 問";
+  $("suStart").disabled=!n;
+}
+$("tbl").addEventListener("click",function(e){
+  var t=e.target,th=t.closest("th[data-k]");
+  if(th){var k=th.getAttribute("data-k");if(SU.sort.k===k)SU.sort.d*=-1;else SU.sort={k:k,d:1};renderTable();return;}
+  var g=t.closest("[data-go1]");if(g){start([g.getAttribute("data-go1")],"practice",MODES[SU.mode].t+"（1問）");return;}
+  var st=t.closest("[data-st]");if(st){var id=st.getAttribute("data-st");if(S.star[id])delete S.star[id];else S.star[id]=1;save();st.textContent=S.star[id]?"★":"☆";return;}
+  var tr=t.closest("tr[data-id]");if(tr){var id2=tr.getAttribute("data-id");SU.sel[id2]=!SU.sel[id2];renderTable();}
+});
+$("tAll").onclick=function(){SU.rows.forEach(function(q){SU.sel[q.id]=true});renderTable()};
+$("tNone").onclick=function(){SU.rows.forEach(function(q){SU.sel[q.id]=false});renderTable()};
 function renderFilters(){
+  if(SU.mode==="wrong"||SU.mode==="star"){renderTable();return;}
   var f=S.f,ex=SU.mode==="exam";
   $("suPri").classList.toggle("hidden",SU.mode!=="random");
   var n;
@@ -508,6 +576,10 @@ $("suStart").onclick=function(){
   if(m==="exam"){
     var p=PK[SU.exam];if(!p)return;
     start(QDATA.filter(function(q){return q.y===p.id}).map(function(q){return q.id}),"exam",p.name+" 本番演習",p.id);return;
+  }
+  if(m==="wrong"||m==="star"){
+    var ids=SU.rows.filter(function(q){return SU.sel[q.id]}).map(function(q){return q.id});
+    start(ids,"practice",MODES[m].t);return;
   }
   var ps=shuffle(pool().slice());
   if(m==="random"){
