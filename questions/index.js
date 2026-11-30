@@ -144,6 +144,14 @@
  *   直すときは ■ B の手順で正解を修正する。
  *
  *
+ * ■ G. オフラインで使う（PWA）
+ *
+ *   ・ホームの sw.js / manifest.json / icons/ があれば、一度オンラインで開くだけで端末に保存され、
+ *     次からは圏外でも動く。iPhone は Safari の共有メニュー →「ホーム画面に追加」。
+ *   ・問題パックを追加・修正しても sw.js は触らなくてよい（オンライン時に自動で新しいものを取り直す）。
+ *   ・保存されたデータを完全に作り直したいときだけ、sw.js の VERSION の数字を上げる。
+ *   ・記録は「ホーム画面から開いたアプリ」と「ブラウザで開いたページ」で別々になる点に注意。
+ *
  * ■ 注意
  *
  *   ・成績の記録は「パックid-通し番号」（例 2026-07）で問題を区別している。
@@ -175,8 +183,7 @@ window.QUESTION_PACKS = [
 
 // ↓↓↓ 「間違いを報告」の送り先（■ F 参照）。使わない項目は "" のままにする ↓↓↓
 window.FEEDBACK = {
-  form:   { action: "https://docs.google.com/forms/d/e/1FAIpQLSfBk70lY4yQH37KUWqwdaCFUF-_FT_sL_kumVp7TkZJPQ018w/formResponse",
-           entry: "entry.1735814009" },   // Googleフォーム（■ F 参照）
+  form:   { action: "", entry: "" },   // Googleフォーム（■ F 参照）
   github: "",   // 例: "ek-user/kyoute-chiri-dojo"
   label:  "",   // 例: "報告"
   email:  ""    // 例: "xxx@example.com"
