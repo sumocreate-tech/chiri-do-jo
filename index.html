@@ -120,6 +120,26 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .peek .qimg{padding-top:12px}
 .qimg{max-width:720px;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 14px}
 .qimg img{display:block;margin:0 auto;width:92%;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+/* 長押しの「画像を保存」・ダブルタップ拡大を止める（ピンチ拡大は使える） */
+html{touch-action:manipulation}
+img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.qimg{-webkit-user-select:none;user-select:none}
+/* 手書きメモ */
+.qbox{position:relative;margin:0 auto;width:92%}
+.qbox img{width:100%!important}
+.qbox canvas{position:absolute;left:0;top:0;width:100%;pointer-events:none;border-radius:6px}
+.qbox.drawing canvas{pointer-events:auto;touch-action:none}
+.qbox.drawing{outline:3px solid var(--ng);outline-offset:3px;border-radius:6px}
+.memobar{display:flex;align-items:center;max-width:720px;margin:0 auto;padding:0 14px 8px}
+.memobar button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-weight:800;font-size:13px;color:var(--ink);white-space:nowrap}
+.memobar .hint{font-size:11px;color:var(--sub);margin-left:8px}
+.mmfloat{position:fixed;left:0;right:0;z-index:21;background:#fff5f3;border-bottom:2px solid var(--ng);box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.mmfloat .in{display:flex;align-items:center;max-width:720px;margin:0 auto;padding:6px 14px}
+.mmfloat b{font-size:12.5px;color:var(--ng);margin-right:auto;line-height:1.3}
+.mmfloat b small{display:block;font-size:10.5px;color:var(--sub);font-weight:600}
+.mmfloat button{margin-left:6px;padding:7px 10px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13px;color:var(--ink);white-space:nowrap}
+.mmfloat button.end{background:var(--ng);border-color:var(--ng);color:#fff}
+.mmfloat button:disabled{opacity:.35}
 .spacer{height:var(--sheet-h,170px)}
 
 /* ---------- mark sheet ---------- */
@@ -320,7 +340,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
     <button class="peekb hidden" id="qPeek">📖 同じ大問を見る</button>
     <div class="tip hidden" id="qTip">図や文章が見当たらないときはここ！<br>このボタンで、同じ大問のほかの問題（リード文や図）を見られます。<button id="qTipOk">わかった</button></div>
   </div>
-  <div class="qimg" id="qImgWrap"><img id="qImg" alt="問題"></div>
+  <div class="memobar"><button id="mmOn">✏️ メモを書く</button><span class="hint" id="mmNote">画像に手書きで書き込めます（問題ごとに残ります）</span></div>
+  <div class="qimg" id="qImgWrap"><div class="qbox" id="qBox"><img id="qImg" alt="問題"><canvas id="qMemo"></canvas></div></div>
+  <div class="mmfloat hidden" id="mmFloat"><div class="in"><b>✏️ メモ中<small>画像の上をなぞって書く</small></b><button id="mmUndo">↶ 戻す</button><button id="mmClear">🗑 全消し</button><button class="end" id="mmOff">おわる</button></div></div>
   <div class="spacer"></div>
 
   <div class="sheet" id="sheet"><div class="in">
@@ -473,6 +495,7 @@ function show(id,mode){
   window.scrollTo(0,0);if(id==="home")renderHome();
   if(mode!=="pop"){try{var st={v:id};if(mode==="replace"||id===VIEW)history.replaceState(st,"");else history.pushState(st,"");}catch(e){}}
   VIEW=id;
+  if(id!=="quiz"&&typeof mmSet==="function")mmSet(false);
 }
 try{history.replaceState({v:"home"},"")}catch(e){}
 window.addEventListener("popstate",function(e){
@@ -696,6 +719,103 @@ function start(ids,mode,label,pack){
   renderQ();
 }
 function ZOOM(){return S.zoom||0.92}
+/* ---------- 手書きメモ（問題ごとに線を座標で保存。拡大率を変えてもずれない） ---------- */
+var MKEY="kyoute-chiri-dojo-memo-v1";
+var MEMO=(function(){try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(e){return{}}})();
+var MM={on:false,id:null,strokes:[],cur:null,pid:null,lw:2,scale:1};
+var MMCOLOR="rgba(214,40,40,.9)";
+function mmLoad(id){
+  MM.id=id;MM.strokes=(MEMO[id]||[]).map(function(s){return s.slice()});MM.cur=null;MM.pid=null;
+  var c=$("qMemo");c.getContext("2d").clearRect(0,0,c.width,c.height);
+  mmBtns();
+}
+function mmSave(){
+  if(MM.strokes.length)MEMO[MM.id]=MM.strokes;else delete MEMO[MM.id];
+  try{localStorage.setItem(MKEY,JSON.stringify(MEMO))}catch(e){toast("メモを保存できませんでした（容量がいっぱいです）")}
+}
+function mmLayout(){
+  var c=$("qMemo"),im=$("qImg"),w=im.clientWidth,h=im.clientHeight;
+  if(!w||!h)return;
+  // 古いiPadはキャンバスが大きすぎると描けないので、画素数を約800万に抑える
+  var r=Math.min(window.devicePixelRatio||1,2,Math.sqrt(8e6/(w*h)));
+  c.width=Math.round(w*r);c.height=Math.round(h*r);c.style.height=h+"px";
+  MM.scale=r;MM.lw=Math.max(1.6,w*0.006)*r;
+  mmDraw();
+}
+function mmPath(ctx,s){
+  var c=ctx.canvas,W=c.width/10000,H=c.height/10000;
+  ctx.beginPath();ctx.moveTo(s[0]*W,s[1]*H);
+  if(s.length===2)ctx.lineTo(s[0]*W+0.01,s[1]*H);
+  for(var i=2;i<s.length;i+=2)ctx.lineTo(s[i]*W,s[i+1]*H);
+  ctx.stroke();
+}
+function mmCtx(){var ctx=$("qMemo").getContext("2d");ctx.strokeStyle=MMCOLOR;ctx.lineWidth=MM.lw;ctx.lineCap="round";ctx.lineJoin="round";return ctx;}
+function mmDraw(){
+  var c=$("qMemo"),ctx=mmCtx();ctx.clearRect(0,0,c.width,c.height);
+  MM.strokes.forEach(function(s){mmPath(ctx,s)});
+  if(MM.cur&&MM.cur.length)mmPath(ctx,MM.cur);
+}
+function mmPt(e){
+  var r=$("qMemo").getBoundingClientRect();
+  var x=Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*10000);
+  var y=Math.round(Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*10000);
+  var s=MM.cur,n=s.length;
+  if(n&&Math.abs(s[n-2]-x)+Math.abs(s[n-1]-y)<12)return;  // 近すぎる点は省いて軽くする
+  s.push(x,y);
+  if(n){var ctx=mmCtx(),c=ctx.canvas,W=c.width/10000,H=c.height/10000;
+    ctx.beginPath();ctx.moveTo(s[n-2]*W,s[n-1]*H);ctx.lineTo(x*W,y*H);ctx.stroke();}
+  else mmPath(mmCtx(),s);
+}
+function mmEnd(e){
+  if(e.pointerId!==MM.pid)return;
+  MM.pid=null;
+  if(MM.cur&&MM.cur.length){MM.strokes.push(MM.cur);mmSave();}
+  MM.cur=null;mmBtns();
+}
+(function(){
+  var c=$("qMemo");
+  c.addEventListener("pointerdown",function(e){
+    if(!MM.on||MM.pid!==null)return;  // 2本目の指は無視
+    e.preventDefault();MM.pid=e.pointerId;try{c.setPointerCapture(e.pointerId)}catch(x){}
+    MM.cur=[];mmPt(e);
+  });
+  c.addEventListener("pointermove",function(e){
+    if(e.pointerId!==MM.pid)return;e.preventDefault();
+    var list=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    (list.length?list:[e]).forEach(mmPt);
+  });
+  c.addEventListener("pointerup",mmEnd);c.addEventListener("pointercancel",mmEnd);
+  c.addEventListener("touchstart",function(e){if(MM.on)e.preventDefault()},{passive:false});  // 書いている間はスクロールさせない
+  c.addEventListener("touchmove",function(e){if(MM.on)e.preventDefault()},{passive:false});
+})();
+function mmPlace(){var b=document.querySelector("#quiz .qbar");$("mmFloat").style.top=((b?b.getBoundingClientRect().bottom:60)+10)+"px";}
+function mmBtns(){
+  $("mmUndo").disabled=!MM.strokes.length;$("mmClear").disabled=!MM.strokes.length;
+  $("mmOn").textContent=MM.on?"✏️ メモ中（タップでおわる）":"✏️ メモを書く";
+  $("mmNote").textContent=MM.on?"スクロールは画像の外をなぞる":(MM.strokes.length?"この問題には書き込みがあります":"画像に手書きで書き込めます（問題ごとに残ります）");
+}
+function mmSet(on){
+  MM.on=!!on;$("qBox").classList.toggle("drawing",MM.on);$("mmFloat").classList.toggle("hidden",!MM.on);
+  if(MM.on)mmPlace();
+  mmBtns();
+}
+$("mmOn").onclick=function(){mmSet(!MM.on)};
+$("mmOff").onclick=function(){mmSet(false)};
+$("mmUndo").onclick=function(){MM.strokes.pop();mmSave();mmDraw();mmBtns();};
+$("mmClear").onclick=function(){if(window.confirm("この問題のメモを全部消しますか？")){MM.strokes=[];mmSave();mmDraw();mmBtns();}};
+$("qImg").addEventListener("load",mmLayout);
+window.addEventListener("resize",function(){mmLayout();if(MM.on)mmPlace();});
+/* 長押しメニュー・ダブルタップ拡大を止める（touch-action に対応していない古い端末向けの保険） */
+document.addEventListener("contextmenu",function(e){if(e.target.tagName==="IMG"||e.target.tagName==="CANVAS")e.preventDefault();});
+(function(){
+  var last=0;
+  document.addEventListener("touchend",function(e){
+    var now=Date.now(),t=e.target;
+    if(now-last<350&&e.touches.length===0&&!(t.closest&&t.closest("button,a,input,select,textarea,label,[data-id]")))e.preventDefault();
+    last=now;
+  },{passive:false});
+})();
+
 /* ---------- 同じ大問の問題を見る（図やリード文が前の問題にある時用） ---------- */
 var PEEK={open:false,q:null,sel:null};
 function sameDai(q){return QDATA.filter(function(x){return x.y===q.y&&x.d===q.d}).sort(function(a,b){return a.no-b.no})}
@@ -744,6 +864,7 @@ function renderQ(){
   var h=S.h[id];
   $("qMeta").innerHTML='<span class="tag">'+esc(p.name+" "+p.label)+'</span><span class="tag">第'+q.d+"問 問"+q.q+'</span><span class="tag cat">'+esc(ql(q))+"</span>"+
     (h&&!ex?'<span class="tag seen">'+(h.last?"前回○":"前回×")+"</span>":"")+'<span class="timer" id="qTimer"></span>';
+  mmLoad(q.id);
   $("qImg").src="data:image/jpeg;base64,"+IMGS[q.y][q.no];
   $("qPeek").classList.toggle("hidden",sameDai(q).length<2);
   hideTip();
@@ -860,7 +981,7 @@ $("qStar").onclick=function(){var id=cur().id;if(S.star[id])delete S.star[id];el
 /* zoom */
 Array.prototype.forEach.call(document.querySelectorAll(".zoom button[data-z]"),function(b){b.onclick=function(){R.zoom=parseFloat(b.getAttribute("data-z"));S.zoom=R.zoom;save();applyZoom();}});
 function applyZoom(){
-  $("qImg").style.width=(R.zoom*100)+"%";
+  $("qBox").style.width=(R.zoom*100)+"%";mmLayout();
   Array.prototype.forEach.call(document.querySelectorAll(".zoom button[data-z]"),function(b){b.classList.toggle("on",Math.abs(parseFloat(b.getAttribute("data-z"))-R.zoom)<0.01)});
 }
 
