@@ -239,6 +239,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
       <div class="modes">
         <button class="mode main" id="mRandom"><div class="ic">🎯</div><h3>ランダム道場</h3><p>条件を決めてランダム出題。1問ごとに答え合わせ、連続正解でコンボボーナス。</p></button>
         <button class="mode" id="mYear"><div class="ic">📝</div><h3>本番演習</h3><p>1年分を60分タイマーで通し解き。採点は最後にまとめて。</p></button>
+        <button class="mode" id="mPick"><div class="ic">🗂</div><h3>えらんで出題</h3><p>年度・大問・問題番号を一覧から自由に選んで解く。</p></button>
         <button class="mode" id="mWrong"><div class="ic">🔁</div><h3>復習モード</h3><p>最後に間違えた問題だけを出題。<span id="wrongN"></span></p></button>
         <button class="mode" id="mStar"><div class="ic">⭐</div><h3>ブックマーク</h3><p>あとで見直す印をつけた問題。<span id="starN"></span></p></button>
         <button class="mode" id="mStats"><div class="ic">📊</div><h3>成績</h3><p>分野別・年度別の正答率をチェック。</p></button>
@@ -261,17 +262,19 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
     <div class="suDesc" id="suDesc" style="color:#fff;font-weight:600"></div></div></div>
   <div class="wrap" style="padding-bottom:110px">
     <div class="sec hidden" id="suExamBox"><h2>① 年度をえらぶ</h2><div class="yearlist" id="yearList"></div></div>
+    <div class="sec" id="suFilterBox"><h2 id="fH">出題条件</h2>
+      <div class="panel">
+        <div class="lbl">年度</div><div class="chips" id="fYears"></div>
+        <div id="suDai" class="hidden"><div class="lbl">大問</div><div class="chips" id="fDai"></div></div>
+        <div class="lbl">分野</div><div class="chips" id="fCats"></div>
+        <div id="suNum"><div class="lbl">問題数</div><div class="chips" id="fNum"></div></div>
+        <div id="suPri"><div class="lbl">優先</div><div class="chips" id="fPri"></div></div>
+        <div id="suOrd" class="hidden"><div class="lbl">出題順</div><div class="chips" id="fOrd"></div></div>
+      </div>
+    </div>
     <div class="sec hidden" id="suTableBox"><h2 id="tblH">問題一覧</h2>
       <div class="tools"><button class="chip" id="tAll">全選択</button><button class="chip" id="tNone">全解除</button><span class="tn" id="tNote">見出しタップで並べ替え・▶で1問だけ</span></div>
       <div class="tblwrap"><table id="tbl"></table></div>
-    </div>
-    <div class="sec" id="suFilterBox"><h2>出題条件</h2>
-      <div class="panel">
-        <div class="lbl">年度</div><div class="chips" id="fYears"></div>
-        <div class="lbl">分野</div><div class="chips" id="fCats"></div>
-        <div class="lbl">問題数</div><div class="chips" id="fNum"></div>
-        <div id="suPri"><div class="lbl">優先</div><div class="chips" id="fPri"></div></div>
-      </div>
     </div>
   </div>
   <div class="startbar"><div class="in"><div class="cnt" id="poolCount"></div><button class="btn go" id="suStart">スタート</button></div></div>
@@ -422,6 +425,7 @@ function load(){
   d=d||{};
   d.h=d.h||{}; d.xp=d.xp||0; d.best=d.best||0; d.star=d.star||{}; d.exams=d.exams||[];
   if(!d.f||!d.f.off)d.f={off:[],offc:[],num:10,pri:"none"};   // 除外リスト方式：新しいパックは自動でON
+  if(!d.pf||!d.pf.ys)d.pf={ys:null,ds:[],cs:[],ord:"table",un:{}}; // えらんで出題：ONリスト方式（空=すべて）。un=チェックを外した問題
   return d;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -484,10 +488,16 @@ function toggleOff(off,all,v){var i=off.indexOf(v);if(i>=0)off.splice(i,1);else 
 var SU={mode:"random",exam:null};
 var MODES={
   random:{t:"ランダム道場",d:"条件を決めて、ランダムに出題。1問ごとに答え合わせ、連続正解でコンボボーナス。"},
+  pick:{t:"えらんで出題",d:"年度・大問・分野で絞り込み、一覧のチェックで解く問題を選びます。行タップでチェックのON/OFF、「▶」でその1問だけ解けます。"},
   wrong:{t:"復習モード",d:"最後に間違えた問題の一覧です。出題したい問題にチェックを入れてスタート。行の「▶」でその1問だけ解けます。"},
   star:{t:"ブックマーク",d:"ブックマークした問題の一覧です。出題したい問題にチェックを入れてスタート。★で印を外せます。"},
   exam:{t:"本番演習",d:"1年分を通しで解きます。制限時間つきで、採点は最後にまとめて。時間切れでも続けられます（タイマーが赤くなるだけ）。"}
 };
+function pickRows(){
+  var pf=S.pf,ys=pf.ys||[];
+  return QDATA.filter(function(q){return (!ys.length||ys.indexOf(q.y)>=0)&&(!pf.ds.length||pf.ds.indexOf(q.d)>=0)&&(!pf.cs.length||pf.cs.indexOf(q.c)>=0)});
+}
+function onList(list,v){var i=list.indexOf(v);if(i>=0)list.splice(i,1);else list.push(v);}
 function basePool(){
   if(SU.mode==="wrong")return QDATA.filter(function(q){var h=S.h[q.id];return h&&!h.last});
   if(SU.mode==="star")return QDATA.filter(function(q){return S.star[q.id]});
@@ -501,9 +511,15 @@ function openSetup(mode){
   $("suTitle").textContent=MODES[mode].t;$("suDesc").textContent=MODES[mode].d;
   var ex=mode==="exam";
   $("suExamBox").classList.toggle("hidden",!ex);
-  var tb=(mode==="wrong"||mode==="star");
+  var tb=(mode==="wrong"||mode==="star"),pk=mode==="pick";
   $("suFilterBox").classList.toggle("hidden",ex||tb);
-  $("suTableBox").classList.toggle("hidden",!tb);
+  $("suTableBox").classList.toggle("hidden",!(tb||pk));
+  $("suDai").classList.toggle("hidden",!pk);$("suOrd").classList.toggle("hidden",!pk);$("suNum").classList.toggle("hidden",pk);
+  $("fH").textContent=pk?"しぼりこみ":"出題条件";
+  if(pk){
+    if(S.pf.ys===null){var yl=PIDS.slice().sort();S.pf.ys=yl.length?[yl[yl.length-1]]:[];save();}  // 初回は最新年度だけ
+    SU.sort={k:"id",d:1};$("tblH").textContent="問題一覧";
+  }
   if(tb){SU.rows=basePool().slice();SU.sel={};SU.rows.forEach(function(q){SU.sel[q.id]=true});SU.sort={k:"id",d:1};$("tblH").textContent=(mode==="wrong"?"間違えた問題":"ブックマークした問題")+"一覧";}
   if(ex){
     var ok=PACKS.some(function(p){return p.id===SU.exam&&p.count});
@@ -534,6 +550,7 @@ function sortRows(){
   });
 }
 function renderTable(){
+  if(SU.mode==="pick"){SU.rows=pickRows();SU.sel={};SU.rows.forEach(function(q){SU.sel[q.id]=!S.pf.un[q.id]});}
   sortRows();
   var star=SU.mode==="star",cols=[["","",1],["id","問題"],["c","分野・内容"],["l","前回"],["r","正答率"]];
   if(star)cols.push(["","★",1]);
@@ -561,12 +578,31 @@ $("tbl").addEventListener("click",function(e){
   if(th){var k=th.getAttribute("data-k");if(SU.sort.k===k)SU.sort.d*=-1;else SU.sort={k:k,d:1};renderTable();return;}
   var g=t.closest("[data-go1]");if(g){start([g.getAttribute("data-go1")],"practice",MODES[SU.mode].t+"（1問）");return;}
   var st=t.closest("[data-st]");if(st){var id=st.getAttribute("data-st");if(S.star[id])delete S.star[id];else S.star[id]=1;save();st.textContent=S.star[id]?"★":"☆";return;}
-  var tr=t.closest("tr[data-id]");if(tr){var id2=tr.getAttribute("data-id");SU.sel[id2]=!SU.sel[id2];renderTable();}
+  var tr=t.closest("tr[data-id]");if(tr){var id2=tr.getAttribute("data-id");SU.sel[id2]=!SU.sel[id2];syncPick();renderTable();}
 });
-$("tAll").onclick=function(){SU.rows.forEach(function(q){SU.sel[q.id]=true});renderTable()};
-$("tNone").onclick=function(){SU.rows.forEach(function(q){SU.sel[q.id]=false});renderTable()};
+$("tAll").onclick=function(){SU.rows.forEach(function(q){SU.sel[q.id]=true});syncPick();renderTable()};
+$("tNone").onclick=function(){SU.rows.forEach(function(q){SU.sel[q.id]=false});syncPick();renderTable()};
+function syncPick(){  // えらんで出題のチェック状態を記録に残す（次回もそのまま）
+  if(SU.mode!=="pick")return;
+  SU.rows.forEach(function(q){if(SU.sel[q.id])delete S.pf.un[q.id];else S.pf.un[q.id]=1});save();
+}
 function renderFilters(){
   if(SU.mode==="wrong"||SU.mode==="star"){renderTable();return;}
+  if(SU.mode==="pick"){
+    $("suPri").classList.add("hidden");
+    var pf=S.pf,allY=PACKS.filter(function(p){return p.count}).map(function(p){return{v:p.id,t:p.short||p.id}});
+    var dmax=0;QDATA.forEach(function(q){if(q.d>dmax)dmax=q.d});
+    var allD=[];for(var d=1;d<=dmax;d++)allD.push({v:d,t:"第"+d+"問"});
+    function grp(el,items,list){
+      chipGroup(el,[{v:"*",t:"すべて"}].concat(items),function(v){return v==="*"?!list.length:list.indexOf(v)>=0},
+        function(v){if(v==="*")list.length=0;else onList(list,v);});
+    }
+    grp($("fYears"),allY,pf.ys);
+    grp($("fDai"),allD,pf.ds);
+    grp($("fCats"),CATS.map(function(c){return{v:c,t:c}}),pf.cs);
+    chipGroup($("fOrd"),[{v:"table",t:"一覧の順"},{v:"shuffle",t:"シャッフル"}],function(v){return pf.ord===v},function(v){pf.ord=v});
+    renderTable();return;
+  }
   var f=S.f,ex=SU.mode==="exam";
   $("suPri").classList.toggle("hidden",SU.mode!=="random");
   var n;
@@ -587,8 +623,9 @@ $("suStart").onclick=function(){
     var p=PK[SU.exam];if(!p)return;
     start(QDATA.filter(function(q){return q.y===p.id}).map(function(q){return q.id}),"exam",p.name+" 本番演習",p.id);return;
   }
-  if(m==="wrong"||m==="star"){
+  if(m==="wrong"||m==="star"||m==="pick"){
     var ids=SU.rows.filter(function(q){return SU.sel[q.id]}).map(function(q){return q.id});
+    if(m==="pick"&&S.pf.ord==="shuffle")shuffle(ids);
     start(ids,"practice",MODES[m].t);return;
   }
   var ps=shuffle(pool().slice());
@@ -602,6 +639,7 @@ $("suStart").onclick=function(){
 };
 $("mRandom").onclick=function(){openSetup("random")};
 $("mWrong").onclick=function(){openSetup("wrong")};
+$("mPick").onclick=function(){openSetup("pick")};
 $("mStar").onclick=function(){openSetup("star")};
 $("mYear").onclick=function(){openSetup("exam")};
 $("mFb").onclick=function(){openFb(null)};
