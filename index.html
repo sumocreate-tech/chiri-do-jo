@@ -89,10 +89,35 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .tag.seen{background:#fbe1dc;color:var(--ng)}
 .timer{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px;font-weight:800;color:var(--sub)}
 .timer.over{color:var(--mark)}
-.zoom{display:flex;align-items:center;max-width:720px;margin:0 auto;padding:0 14px 6px}
+.zoom{display:flex;align-items:center;max-width:720px;margin:0 auto;padding:0 14px 6px;position:relative}
+/* 初回ヒント（同じ大問を見る） */
+.tipshade{position:fixed;inset:0;z-index:22;background:rgba(20,28,24,.55)}
+.zoom .peekb.lift{position:relative;z-index:23;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gold)}
+.tip button{display:block;width:100%;margin-top:10px;background:var(--gold);color:#1f3a2e;border-radius:8px;padding:9px 0;font-size:14px;font-weight:900}
+.tip{position:absolute;right:14px;top:calc(100% + 4px);z-index:23;max-width:250px;background:#1f3a2e;color:#fff;font-size:13px;font-weight:700;line-height:1.55;
+  padding:10px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.28);opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+.tip.show{opacity:1;transform:none}
+.tip:before{content:"";position:absolute;right:26px;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#1f3a2e}
+.tip small{display:block;margin-top:4px;font-size:11px;opacity:.7;font-weight:600}
 .zoom button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .zoom button{border:1.5px solid var(--line);background:var(--paper2);border-radius:8px;padding:3px 9px;font-size:12px;font-weight:800;margin-right:6px}
-.zoom .hint{font-size:11px;color:var(--sub)}
+.zoom .hint{font-size:11px;color:var(--sub);min-width:0}
+.zoom button{white-space:nowrap;flex:none}
+@media(max-width:480px){.zoom .hint{display:none}.zoom button{margin-right:5px;padding:3px 8px}}
+.zoom .peekb{margin:0 0 0 auto;background:var(--green);color:#fff;border-color:var(--green);padding:5px 10px;white-space:nowrap}
+/* 同じ大問を見る */
+.peek{position:fixed;inset:0;z-index:25;background:var(--paper);overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.peek .ph{position:sticky;top:0;z-index:2;background:var(--green);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.peek .ph .in{max-width:720px;margin:0 auto}
+.peek .pt{display:flex;align-items:center}
+.peek .pt b{font-size:15px;margin-right:auto}
+.peek .pt button{background:#fff;color:var(--green);border-radius:8px;padding:6px 12px;font-weight:800;font-size:13px}
+.peek .pn{font-size:11.5px;opacity:.85;margin:4px 0 8px}
+.peek .pq{display:flex;flex-wrap:wrap;margin:-3px}
+.peek .pq button{margin:3px;padding:6px 11px;border-radius:999px;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-weight:800;font-size:13px}
+.peek .pq button.on{background:#fff;color:var(--green);border-color:#fff}
+.peek .pq button.me{border-style:dashed}
+.peek .qimg{padding-top:12px}
 .qimg{max-width:720px;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 14px}
 .qimg img{display:block;margin:0 auto;width:92%;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
 .spacer{height:var(--sheet-h,170px)}
@@ -292,6 +317,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
   <div class="zoom">
     <button data-z="0.8">小</button><button data-z="0.92">標準</button><button data-z="1.3">大</button><button data-z="1.8">特大</button>
     <span class="hint">ピンチでも拡大できます</span>
+    <button class="peekb hidden" id="qPeek">📖 同じ大問を見る</button>
+    <div class="tip hidden" id="qTip">図や文章が見当たらないときはここ！<br>このボタンで、同じ大問のほかの問題（リード文や図）を見られます。<button id="qTipOk">わかった</button></div>
   </div>
   <div class="qimg" id="qImgWrap"><img id="qImg" alt="問題"></div>
   <div class="spacer"></div>
@@ -334,6 +361,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
   </div>
 </section>
 
+<div class="tipshade hidden" id="qTipShade"></div>
+<div class="peek hidden" id="peek">
+  <div class="ph"><div class="in">
+    <div class="pt"><b id="peekT"></b><button id="peekX">✕ 閉じる</button></div>
+    <div class="pn">見るだけです（解答や記録には影響しません）。いま解いている問題は点線。</div>
+    <div class="pq" id="peekQs"></div>
+  </div></div>
+  <div class="qimg"><img id="peekImg" alt="同じ大問の問題"></div>
+</div>
 <div class="pop" id="pop"></div>
 <div class="toast" id="toast"></div>
 <div class="modal hidden" id="fbModal"><div class="box">
@@ -440,6 +476,7 @@ function show(id,mode){
 }
 try{history.replaceState({v:"home"},"")}catch(e){}
 window.addEventListener("popstate",function(e){
+  if(PEEK.open){closePeek();return;}
   var v=(e.state&&e.state.v)||"home";
   if(VIEW==="quiz"&&R&&R.mode==="exam"&&!Object.keys(R.res).length&&!R.back){
     if(!window.confirm("採点前です。中断してもどりますか？（この回答は消えます）")){try{history.pushState({v:"quiz"},"")}catch(x){}return;}
@@ -659,6 +696,46 @@ function start(ids,mode,label,pack){
   renderQ();
 }
 function ZOOM(){return S.zoom||0.92}
+/* ---------- 同じ大問の問題を見る（図やリード文が前の問題にある時用） ---------- */
+var PEEK={open:false,q:null,sel:null};
+function sameDai(q){return QDATA.filter(function(x){return x.y===q.y&&x.d===q.d}).sort(function(a,b){return a.no-b.no})}
+function openPeek(){
+  var q=cur(),list=sameDai(q),i=list.indexOf(q);
+  PEEK.open=true;PEEK.q=q;
+  PEEK.sel=list[i>0?i-1:Math.min(1,list.length-1)];  // 図は前の問題にあることが多いので、1つ前から表示
+  $("peekT").textContent=PK[q.y].name+" 第"+q.d+"問";
+  renderPeek();
+  $("peek").classList.remove("hidden");document.body.style.overflow="hidden";
+  try{history.pushState({v:"quiz",peek:1},"")}catch(e){}
+}
+function renderPeek(){
+  var el=$("peekQs");el.innerHTML="";
+  sameDai(PEEK.q).forEach(function(x){
+    var b=document.createElement("button");
+    b.className=(x===PEEK.sel?"on":"")+(x===PEEK.q?" me":"");
+    b.textContent="問"+x.q;
+    b.onclick=function(){PEEK.sel=x;renderPeek();$("peek").scrollTop=0;};
+    el.appendChild(b);
+  });
+  var im=$("peekImg");im.src="data:image/jpeg;base64,"+IMGS[PEEK.sel.y][PEEK.sel.no];
+  im.style.width=((R&&R.zoom)||ZOOM())*100+"%";
+}
+function closePeek(){PEEK.open=false;$("peek").classList.add("hidden");document.body.style.overflow="";}
+$("qPeek").onclick=function(){if(TIP)tipDone();openPeek();};  // ヒント中にボタン自体を押しても「わかった」扱い
+/* 初回ヒント：「わかった」を押すまで画面を暗くして、ほかの操作をできなくする */
+var TIP=false;
+function showTip(){
+  TIP=true;
+  var t=$("qTip");t.classList.remove("hidden");$("qTipShade").classList.remove("hidden");$("qPeek").classList.add("lift");
+  setTimeout(function(){t.classList.add("show")},30);
+}
+function hideTip(){
+  TIP=false;
+  $("qTip").classList.remove("show");$("qTip").classList.add("hidden");$("qTipShade").classList.add("hidden");$("qPeek").classList.remove("lift");
+}
+function tipDone(){S.tips=S.tips||{};S.tips.peek=1;save();hideTip();}  // 押したら記録（2回目以降は出さない）
+$("qTipOk").onclick=function(e){e.stopPropagation();tipDone();};
+$("peekX").onclick=function(){if(PEEK.open)history.back();};
 function cur(){return BYID[R.ids[R.i]]}
 function renderQ(){
   var q=cur(),id=q.id,ex=R.mode==="exam",p=PK[q.y];
@@ -668,6 +745,9 @@ function renderQ(){
   $("qMeta").innerHTML='<span class="tag">'+esc(p.name+" "+p.label)+'</span><span class="tag">第'+q.d+"問 問"+q.q+'</span><span class="tag cat">'+esc(ql(q))+"</span>"+
     (h&&!ex?'<span class="tag seen">'+(h.last?"前回○":"前回×")+"</span>":"")+'<span class="timer" id="qTimer"></span>';
   $("qImg").src="data:image/jpeg;base64,"+IMGS[q.y][q.no];
+  $("qPeek").classList.toggle("hidden",sameDai(q).length<2);
+  hideTip();
+  if(!(S.tips&&S.tips.peek)&&sameDai(q).length>1)showTip();  // どのモードでも、初めて問題を開いたとき（「わかった」を押すまで毎回）
   applyZoom();
   R.qt0=Date.now();
   renderSheet();
@@ -778,10 +858,10 @@ $("qQuit").onclick=function(){
 $("qStar").onclick=function(){var id=cur().id;if(S.star[id])delete S.star[id];else S.star[id]=1;save();renderSheet();};
 
 /* zoom */
-Array.prototype.forEach.call(document.querySelectorAll(".zoom button"),function(b){b.onclick=function(){R.zoom=parseFloat(b.getAttribute("data-z"));S.zoom=R.zoom;save();applyZoom();}});
+Array.prototype.forEach.call(document.querySelectorAll(".zoom button[data-z]"),function(b){b.onclick=function(){R.zoom=parseFloat(b.getAttribute("data-z"));S.zoom=R.zoom;save();applyZoom();}});
 function applyZoom(){
   $("qImg").style.width=(R.zoom*100)+"%";
-  Array.prototype.forEach.call(document.querySelectorAll(".zoom button"),function(b){b.classList.toggle("on",Math.abs(parseFloat(b.getAttribute("data-z"))-R.zoom)<0.01)});
+  Array.prototype.forEach.call(document.querySelectorAll(".zoom button[data-z]"),function(b){b.classList.toggle("on",Math.abs(parseFloat(b.getAttribute("data-z"))-R.zoom)<0.01)});
 }
 
 /* timer */
