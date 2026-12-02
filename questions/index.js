@@ -62,6 +62,12 @@
  *          ・表紙や訂正ページを除く → "skip_pages": [1]
  *          ・訂正ページを問題の後ろにつける → "append_pages": [{"q": 26, "page": 1}]
  *                                             （q は通し番号。2024.json に実例あり）
+ *          ・選択肢や表の下が切れる → "auto_footer": true と "crop": {"bottom": 1480}
+ *            （ページ下端のページ番号を自動で見つけ、その手前まで切り出す。
+ *              見開きなら bottom は 1200。2016〜2026.json はすべてこの設定）
+ *          ・「B …の問い(問5・6)に答えよ」などのリード文が前の問に入る
+ *            → add_headings でリード文の行を「問5」の位置にし、
+ *              本当の「問5」の行は ignore_headings で消す（2021・2022.json に実例）
  *          ・見開き（A4横に2ページ並び）の PDF → "spread": true を足す
  *            （左→右の順に半分ずつ1ページとして数える。page 番号も割った後の通し番号。
  *              2016〜2020.json に実例あり。表紙・注意事項の2ページ分は skip_pages [1, 2]）
@@ -191,8 +197,16 @@ window.QUESTION_PACKS = [
 
 // ↓↓↓ 「間違いを報告」の送り先（■ F 参照）。使わない項目は "" のままにする ↓↓↓
 window.FEEDBACK = {
-  form:   { action: "https://docs.google.com/forms/d/e/1FAIpQLSfBk70lY4yQH37KUWqwdaCFUF-_FT_sL_kumVp7TkZJPQ018w/formResponse", entry: "entry.1735814009" },   // Googleフォーム（■ F 参照）
+  form:   { action: "", entry: "" },   // Googleフォーム（■ F 参照）
   github: "",   // 例: "ek-user/kyoute-chiri-dojo"
   label:  "",   // 例: "報告"
   email:  ""    // 例: "xxx@example.com"
 };
+
+// ↓↓↓ お知らせ（右上の🔔）の読み込み元。tools/sync/README.md 参照 ↓↓↓
+//   url … スプレッドシートの「ウェブに公開(CSV)」のURL、またはJSONのURL。
+//         空 "" のときは同じフォルダの notices.json を読む。
+window.NOTICES = { url: "" };
+
+// ↓↓↓ クラウド保存（アカウント）。Apps Script のウェブアプリURLを入れる。空なら「引き継ぎコード」だけ使える ↓↓↓
+window.SYNC = { url: "" };
