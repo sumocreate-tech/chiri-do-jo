@@ -258,6 +258,12 @@ img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 .pop.x{color:var(--ng);text-shadow:0 4px 0 #fff}
 
 /* header icons / notice / info */
+.syncbar{display:flex;align-items:center;background:var(--paper2);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;margin-top:14px;line-height:1.5}
+.syncbar .sbt{flex:1;min-width:0}.syncbar .sbt span{display:block;color:var(--sub);font-size:11.5px}
+.syncbar .sbt span.er{color:var(--ng);font-weight:700}
+.syncbar .sbb{display:flex;margin-left:8px}
+.syncbar .sbb button{margin-left:6px;padding:7px 12px;border-radius:8px;background:var(--green);color:#fff;font-weight:800;font-size:12.5px}
+.syncbar .sbb button:disabled{opacity:.4}
 #home .top{position:relative}
 #home .stamp{transform:translateY(12px) rotate(-4deg)}
 .hicons{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;display:flex}
@@ -314,7 +320,7 @@ table.dt a{color:var(--green2)}
 
 <!-- ================= HOME ================= -->
 <section id="home">
-  <div class="top"><div class="hicons"><button class="ibtn" id="bNotice" aria-label="お知らせ">🔔<i class="badge hidden" id="nBadge"></i></button><button class="ibtn" id="bInfo" aria-label="使い方・設定">ⓘ</button></div><div class="in">
+  <div class="top"><div class="hicons"><button class="ibtn" id="bNotice" aria-label="お知らせ">🔔<i class="badge hidden" id="nBadge"></i></button><button class="ibtn" id="bAcct" aria-label="アカウント・引き継ぎ">👤</button><button class="ibtn" id="bInfo" aria-label="使い方・設定">ⓘ</button></div><div class="in">
     <div class="brand">
       <h1><small>大学入学共通テスト 地理</small>過去問道場</h1>
       <div class="stamp" id="stamp"></div>
@@ -332,6 +338,7 @@ table.dt a{color:var(--green2)}
   </div></div>
 
   <div class="wrap">
+    <div class="syncbar hidden" id="syncBar"></div>
     <div class="sec">
       <div class="modes">
         <button class="mode main" id="mRandom"><div class="ic">🎯</div><h3>ランダム道場</h3><p>条件を決めてランダム出題。1問ごとに答え合わせ、連続正解でコンボボーナス。</p></button>
@@ -346,8 +353,7 @@ table.dt a{color:var(--green2)}
 
     <div class="sec note">
       
-      記録はこの端末のブラウザにだけ保存されます。
-      <div id="packInfo" style="margin-top:10px"></div>
+      記録はこの端末のブラウザにだけ保存されます。別の端末に移すときは、右上の 👤 から引き継げます。
     </div>
   </div>
 </section>
@@ -448,12 +454,20 @@ table.dt a{color:var(--green2)}
 <!-- ================= INFO ================= -->
 <section id="info" class="hidden">
   <div class="top"><div class="in"><button class="back" data-go="home">‹ もどる</button>
-    <div class="brand"><h1><small>使い方・設定</small>しくみと引き継ぎ</h1></div></div></div>
+    <div class="brand"><h1><small>使い方</small>しくみと問題パック</h1></div></div></div>
   <div class="wrap">
-    <div class="chips" style="margin:-4px -4px 0"><button class="chip" data-i="score">スコアのしくみ</button><button class="chip" data-i="packs">問題パック・正解</button><button class="chip" data-i="data">引き継ぎ</button></div>
+    <div class="chips" style="margin:-4px -4px 0"><button class="chip" data-i="score">スコアのしくみ</button><button class="chip" data-i="packs">問題パック・正解</button></div>
     <div class="sec" id="i-score"><h2>スコアのしくみ</h2><div class="panel" id="iScore"></div></div>
     <div class="sec" id="i-packs"><h2>読み込んだ問題パックと正解</h2><div class="panel" id="iPacks"></div></div>
-    <div class="sec" id="i-data"><h2>データの引き継ぎ・アカウント</h2><div class="panel" id="iData"></div></div>
+  </div>
+</section>
+
+<!-- ================= ACCOUNT ================= -->
+<section id="acct" class="hidden">
+  <div class="top"><div class="in"><button class="back" data-go="home">‹ もどる</button>
+    <div class="brand"><h1><small>アカウント</small>ログイン・引き継ぎ</h1></div></div></div>
+  <div class="wrap">
+    <div class="panel" id="iData"></div>
   </div>
 </section>
 
@@ -576,7 +590,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* ---------- helpers ---------- */
 var VIEW="home";
 function show(id,mode){
-  ["home","setup","quiz","result","stats","notice","info"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});
+  ["home","setup","quiz","result","stats","notice","info","acct"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});
   window.scrollTo(0,0);if(id==="home")renderHome();
   if(mode!=="pop"){try{var st={v:id};if(mode==="replace"||id===VIEW)history.replaceState(st,"");else history.pushState(st,"");}catch(e){}}
   VIEW=id;
@@ -595,7 +609,7 @@ window.addEventListener("popstate",function(e){
   else if(v==="quiz")v="home";
   show(v,"pop");
 });
-document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t){var g=t.getAttribute("data-go");if(g==="home"&&(VIEW==="setup"||VIEW==="stats"||VIEW==="notice"||VIEW==="info")&&history.length>1){history.back();return;}stopTimer();show(g);}});
+document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t){var g=t.getAttribute("data-go");if(g==="home"&&(VIEW==="setup"||VIEW==="stats"||VIEW==="notice"||VIEW==="info"||VIEW==="acct")&&history.length>1){history.back();return;}stopTimer();show(g);}});
 function circ(n){return "①②③④⑤⑥⑦⑧⑨"[n-1]||String(n)}
 function ql(q){return q.t.indexOf(q.c)===0?q.t:q.c+"｜"+q.t}
 function qname(q){return PK[q.y].name+" 第"+q.d+"問 問"+q.q}
@@ -617,14 +631,10 @@ function renderHome(){
   $("stCombo").textContent=S.best;
   $("stWrong").textContent=wrong;
   $("wrongN").textContent="（"+wrong+"問）";
-  updBadge();
+  updBadge();renderSync();
   $("starN").textContent="（"+Object.keys(S.star).filter(function(k){return BYID[k]}).length+"問）";
   var ys=PIDS.filter(function(x){return /^\d{4}$/.test(x)}).sort();
   $("stamp").textContent=ys.length?(ys[0]===ys[ys.length-1]?ys[0]:ys[0]+"–"+ys[ys.length-1]):"";
-  $("packInfo").innerHTML="<b>読み込んだ問題パック</b><br>"+PACKS.map(function(p){return esc(p.name+" "+p.label+" "+(p.exam||""))+"："+p.count+"問"+(p.note?"<br>　<span style='opacity:.75'>"+esc(p.note)+"</span>":"")}).join("<br>")+
-    (LOAD_ERRORS.length?"<div style='color:#c0392b;margin-top:6px'><b>⚠ 読み込みの問題</b><br>"+LOAD_ERRORS.map(esc).join("<br>")+"</div>":"")+
-    '<div><button class="linkb" id="piMore">各パックの詳細・正解の一覧を見る ›</button></div>';
-  $("piMore").onclick=function(){openInfo("packs")};
 }
 function chipGroup(el,items,isOn,onTap){
   el.innerHTML="";
@@ -1023,7 +1033,7 @@ function grade(){
   if(ok){R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);var g=10+Math.min(R.combo-1,10)*2;R.lastGain=g;R.xp+=g;S.xp+=g;}
   else{R.combo=0;R.lastGain=0;}
   if(R.combo>S.best)S.best=R.combo;
-  save();pop(ok);updCombo();renderSheet();tick();
+  save();pop(ok);updCombo();renderSheet();tick();syncUp();
 }
 function updCombo(){var c=$("qCombo");c.textContent=R&&R.combo>=2?"🔥 "+R.combo+"コンボ":"";c.classList.toggle("hot",!!R&&R.combo>=5);}
 function next(){if(R.i<R.ids.length-1){R.i++;renderQ();}else finish();}
@@ -1035,7 +1045,7 @@ function finishExam(){
   R.ids.forEach(function(id){var q=BYID[id],ok=isRight(q,R.ans[id]);R.res[id]=ok;record(q,ok);if(ok){R.xp+=10;S.xp+=10;}});
   var s=R.ids.filter(function(id){return R.res[id]}).length;
   S.exams.push({y:R.pack,s:s,n:R.ids.length,t:Math.round((R.tEnd-R.t0)/1000),d:Date.now()});
-  save();finish();
+  save();finish();syncUp();
 }
 function finish(){
   stopTimer();
@@ -1066,7 +1076,7 @@ function review(id){
 $("qQuit").onclick=function(){
   if(R&&R.back){history.back();return;}
   if(R&&!window.confirm("中断してホームにもどりますか？（解いた分の記録は残ります）"))return;
-  stopTimer();show("home");
+  stopTimer();show("home");syncUp();
 };
 $("qStar").onclick=function(){var id=cur().id;if(S.star[id])delete S.star[id];else S.star[id]=1;save();renderSheet();};
 
@@ -1173,6 +1183,8 @@ function openInfo(sec){
   if(sec)setTimeout(function(){var e=$("i-"+sec);if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.pageYOffset-8)},30);
 }
 $("bInfo").onclick=function(){openInfo()};
+function openAcct(){renderData();show("acct");}
+$("bAcct").onclick=openAcct;
 $("resHow").onclick=function(){openInfo("score")};
 Array.prototype.forEach.call(document.querySelectorAll("[data-i]"),function(b){b.onclick=function(){var e=$("i-"+b.getAttribute("data-i"));window.scrollTo(0,e.getBoundingClientRect().top+window.pageYOffset-8)}});
 function renderInfo(){
@@ -1192,7 +1204,6 @@ function renderInfo(){
   }).join("")+'<div class="note">正解は大学入試センターの公表値をもとに入力しています。違いに気づいたら、問題画面の「🚩 間違いを報告」で教えてください。</div>'+
   (LOAD_ERRORS.length?"<div class=\"note\" style=\"color:#c0392b;margin-top:8px\"><b>⚠ 読み込みの問題</b><br>"+LOAD_ERRORS.map(esc).join("<br>")+"</div>":"");
   Array.prototype.forEach.call(document.querySelectorAll("[data-pk]"),function(b){b.onclick=function(){openPk(b.getAttribute("data-pk"))}});
-  renderData();
 }
 function openPk(id){
   var p=PK[id];if(!p)return;
@@ -1254,9 +1265,10 @@ function replaceWith(p){
   try{localStorage.setItem(KEY,JSON.stringify(p.s||{}))}catch(e){}
   S=load();MEMO=p.m||{};memoStore();
 }
-var XP_=null;
+var XP_=null,XFROM="";
+function markSynced(){if(ACCT){ACCT.last=Date.now();acctSave();}}
 function askApply(p,from){
-  XP_=p;
+  XP_=p;XFROM=from;
   $("xTitle").textContent=from+"から読み込み";
   var a=sumOf({s:S,m:MEMO}),b=sumOf(p);
   $("xBody").innerHTML='<div class="cmp"><div><small>この端末</small>'+sumHtml(a)+'</div><div><small>読み込むデータ'+(b.t?"（"+dt(b.t)+"）":"")+"</small>"+sumHtml(b)+"</div></div>";
@@ -1264,8 +1276,8 @@ function askApply(p,from){
 }
 function closeX(){$("xModal").classList.add("hidden");XP_=null;}
 $("xNo").onclick=closeX;
-$("xMerge").onclick=function(){if(!XP_)return;mergeIn(XP_);closeX();renderHome();updBadge();renderInfo();toast("合わせて読み込みました");};
-$("xRep").onclick=function(){if(!XP_)return;if(!window.confirm("この端末の記録を、読み込むデータで置き換えます。よろしいですか？"))return;replaceWith(XP_);closeX();renderHome();updBadge();renderInfo();toast("読み込みました");};
+$("xMerge").onclick=function(){if(!XP_)return;mergeIn(XP_);if(XFROM==="クラウド")markSynced();closeX();renderHome();updBadge();renderData();toast("合わせて読み込みました");};
+$("xRep").onclick=function(){if(!XP_)return;if(!window.confirm("この端末の記録を、読み込むデータで置き換えます。よろしいですか？"))return;replaceWith(XP_);if(XFROM==="クラウド")markSynced();closeX();renderHome();updBadge();renderData();toast("読み込みました");};
 
 var ERRS={exists:"そのIDはすでに使われています。別のIDにしてください",nouser:"そのIDは見つかりません。「新規作成」を押してください",auth:"IDか合言葉が違います",full:"登録できる人数の上限です",big:"データが大きすぎて保存できません",bad:"IDは1〜32文字、合言葉は4文字以上で入力してください"};
 function sha256hex(str){
@@ -1284,6 +1296,48 @@ function cred(){
   if(!id||id.length>32||pw.length<4){cst(ERRS.bad);return null;}
   return {id:id,pw:pw};
 }
+
+/* ---------- 自動アップロード／ホームの同期ボタン ---------- */
+var SYNCST={busy:false,again:false,err:""};
+function syncUp(manual){
+  if(!ACCT||!syncUrl())return;
+  if(SYNCST.busy){SYNCST.again=true;return;}
+  SYNCST.busy=true;SYNCST.err="";renderSync();
+  // 先にクラウドの内容を取り込んで合わせてから保存する（別の端末の記録を上書きで消さないため）
+  api({a:"load",id:ACCT.id,h:ACCT.h}).then(function(r){
+    if(!r.ok)throw r;
+    if(r.d){try{mergeIn(JSON.parse(r.d))}catch(e){}}
+    return api({a:"save",id:ACCT.id,h:ACCT.h,d:JSON.stringify(payload())});
+  }).then(function(r){
+    if(!r.ok)throw r;markSynced();if(manual)toast("クラウドに保存しました");
+  }).catch(function(e){
+    SYNCST.err=(e&&e.err&&ERRS[e.err])||"通信できませんでした";if(manual)toast("同期できませんでした");
+  }).then(function(){
+    SYNCST.busy=false;renderSync();
+    if(SYNCST.again){SYNCST.again=false;syncUp();}
+  });
+}
+function renderSync(){
+  var el=$("syncBar");if(!el)return;
+  if(!syncUrl()){el.classList.add("hidden");return;}
+  el.classList.remove("hidden");
+  if(!ACCT){el.innerHTML='<button class="linkb" id="sbIn" style="margin:0">☁ ログインして、成績をクラウドに保存する ›</button>';$("sbIn").onclick=openAcct;return;}
+  var st=SYNCST.busy?"同期中 …":SYNCST.err?'<span class="er">⚠ '+esc(SYNCST.err)+"</span>":ACCT.last?"最終同期 "+dt(ACCT.last):"まだ同期していません";
+  el.innerHTML='<div class="sbt">☁ <b>'+esc(ACCT.id)+"</b>"+(st.indexOf("<span")===0?st:"<span>"+st+"</span>")+'</div><div class="sbb"><button id="sbLoad">読み込み</button><button id="sbSave">保存</button></div>';
+  $("sbLoad").disabled=$("sbSave").disabled=SYNCST.busy;
+  $("sbSave").onclick=function(){syncUp(true)};
+  $("sbLoad").onclick=function(){
+    SYNCST.busy=true;renderSync();
+    api({a:"load",id:ACCT.id,h:ACCT.h}).then(function(r){
+      SYNCST.busy=false;SYNCST.err="";
+      if(!r.ok){SYNCST.err=ERRS[r.err]||"うまくいきませんでした";renderSync();return;}
+      renderSync();
+      if(!r.d){toast("クラウドにはまだデータがありません");return;}
+      var p;try{p=JSON.parse(r.d)}catch(e){toast("クラウドのデータを読めませんでした");return;}
+      if(!p.t)p.t=Date.parse(r.updated)||0;askApply(p,"クラウド");
+    }).catch(function(){SYNCST.busy=false;SYNCST.err="通信できませんでした";renderSync();});
+  };
+}
 function renderCloud(){
   var el=$("iCloud");
   if(!syncUrl()){el.innerHTML='<div class="note">クラウド保存（ID＋合言葉でログイン）はまだ設定されていません。下の「引き継ぎコード」は今すぐ使えます。<br>設定のしかたは tools/sync/README.md にあります。</div>';return;}
@@ -1293,7 +1347,7 @@ function renderCloud(){
     $("cSave").onclick=function(){
       if(!window.confirm("クラウドの内容を、この端末の記録で上書きします。よろしいですか？"))return;
       cbusy(true);cst("保存中 …");
-      api({a:"save",id:ACCT.id,h:ACCT.h,d:JSON.stringify(payload())}).then(function(r){cres(r,function(r){cst("保存しました（"+dt(Date.parse(r.updated)||Date.now())+"）");toast("クラウドに保存しました");});}).catch(cfail);
+      api({a:"save",id:ACCT.id,h:ACCT.h,d:JSON.stringify(payload())}).then(function(r){cres(r,function(r){markSynced();cst("保存しました（"+dt(Date.parse(r.updated)||Date.now())+"）");toast("クラウドに保存しました");});}).catch(cfail);
     };
     $("cLoad").onclick=function(){
       cbusy(true);cst("読み込み中 …");
@@ -1359,7 +1413,11 @@ function renderStats(){
   $("sYear").innerHTML=PACKS.map(function(p){return srow(p.name,agg(function(q){return q.y===p.id}))}).join("");
   $("sExam").innerHTML=S.exams.length?S.exams.slice().reverse().slice(0,12).map(function(e){var d=new Date(e.d),p=PK[String(e.y)];return '<div class="srow"><span class="nm">'+esc(p?p.name:e.y)+'</span><span style="flex:1">'+e.s+" / "+e.n+'問</span><span class="pc">'+fmt(e.t)+"　"+(d.getMonth()+1)+"/"+d.getDate()+"</span></div>"}).join(""):'<div class="note">まだ記録がありません。</div>';
 }
-$("sReset").onclick=function(){if(window.confirm("成績・XP・ブックマークをすべて消去します。よろしいですか？")){try{localStorage.removeItem(KEY)}catch(e){}S=load();renderStats();}};
+$("sReset").onclick=function(){if(window.confirm("成績・XP・ブックマークをすべて消去します。よろしいですか？")){
+  var cl=ACCT&&syncUrl()&&window.confirm("クラウドの記録も消しますか？\n（「キャンセル」だと、クラウドに残り、次の同期でもどってきます）");
+  try{localStorage.removeItem(KEY)}catch(e){}S=load();renderStats();
+  if(cl)api({a:"save",id:ACCT.id,h:ACCT.h,d:JSON.stringify(payload())}).then(function(r){toast(r&&r.ok?"クラウドの記録も消しました":"クラウドを消せませんでした")}).catch(function(){toast("クラウドを消せませんでした")});
+}};
 
 /* ---------- 間違いの報告 ---------- */
 var FB=window.FEEDBACK||{};
