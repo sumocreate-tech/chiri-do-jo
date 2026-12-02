@@ -1336,7 +1336,13 @@ function renderCloud(){
   var el=$("iCloud");
   if(!syncUrl()){el.innerHTML='<div class="note">クラウド保存（ID＋合言葉でログイン）はまだ設定されていません。下の「引き継ぎコード」は今すぐ使えます。<br>設定のしかたは tools/sync/README.md にあります。</div>';return;}
   if(ACCT){
-    el.innerHTML='<div class="acct">ログイン中：<b>'+esc(ACCT.id)+'</b></div><div class="row2"><button class="btn" id="cSave">☁ クラウドに保存</button><button class="btn" id="cLoad">☁ 読み込む</button></div><button class="danger" id="cOut" style="margin-top:0">ログアウト</button><div class="note" id="cStat"></div>';
+    el.innerHTML='<div class="acct">ログイン中：<b>'+esc(ACCT.id)+'</b></div><div class="row2"><button class="btn" id="cSave">☁ クラウドに保存</button><button class="btn" id="cLoad">☁ 読み込む</button></div><button class="danger" id="cOut" style="margin-top:0">ログアウト</button><br><button class="danger" id="cDel" style="margin-top:6px">アカウントを削除</button><div class="note" id="cStat"></div>';
+    $("cDel").onclick=function(){
+      if(!window.confirm("アカウント「"+ACCT.id+"」を削除します。クラウドに保存した記録もすべて消え、元にもどせません。\n（この端末の記録は消えません）\n\nよろしいですか？"))return;
+      if(!window.confirm("本当に削除しますか？"))return;
+      cbusy(true);cst("削除中 …");
+      api({a:"delete",id:ACCT.id,h:ACCT.h}).then(function(r){cres(r,function(){ACCT=null;acctSave();renderCloud();$("cStat").textContent="アカウントを削除しました。";toast("アカウントを削除しました");});}).catch(cfail);
+    };
     $("cOut").onclick=function(){ACCT=null;acctSave();renderCloud();};
     $("cSave").onclick=function(){
       if(!window.confirm("クラウドの内容を、この端末の記録で上書きします。よろしいですか？"))return;
