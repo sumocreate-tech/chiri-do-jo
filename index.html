@@ -398,7 +398,7 @@ table.dt a{color:var(--green2)}
     <button class="peekb hidden" id="qPeek">📖 同じ大問を見る</button>
     <div class="tip hidden" id="qTip">図や文章が見当たらないときはここ！<br>このボタンで、同じ大問のほかの問題（リード文や図）を見られます。<button id="qTipOk">わかった</button></div>
   </div>
-  <div class="memobar"><button id="mmOn">✏️ メモを書く</button><span class="hint" id="mmNote">画像に手書きで書き込めます（問題ごとに残ります）</span></div>
+  <div class="memobar"><button id="mmOn">✏️ メモを書く</button><span class="hint" id="mmNote">画像に手書きで書き込めます（次の問題へ進むと消えます）</span></div>
   <div class="qimg" id="qImgWrap"><div class="qbox" id="qBox"><img id="qImg" alt="問題"><canvas id="qMemo"></canvas></div></div>
   <div class="mmfloat hidden" id="mmFloat"><div class="in"><b>✏️ メモ中<small>画像の上をなぞって書く</small></b><button id="mmUndo">↶ 戻す</button><button id="mmClear">🗑 全消し</button><button class="end" id="mmOff">おわる</button></div></div>
   <div class="spacer"></div>
@@ -478,7 +478,7 @@ table.dt a{color:var(--green2)}
 <div class="modal hidden" id="xModal"><div class="box">
   <h3 id="xTitle">読み込み</h3>
   <div id="xBody"></div>
-  <div class="sm">「合わせる」は、問題ごとに解いた回数が多いほう・XPや最大コンボは大きいほうを採用し、ブックマークとメモは足し合わせます。「上書き」はこの端末の記録を読み込むデータで置き換えます。</div>
+  <div class="sm">「合わせる」は、問題ごとに解いた回数が多いほう・XPや最大コンボは大きいほうを採用し、ブックマークは足し合わせます。「上書き」はこの端末の記録を読み込むデータで置き換えます。</div>
   <div class="row"><button class="btn ghost" id="xNo">やめる</button><button class="btn red" id="xRep">上書き</button><button class="btn" id="xMerge" style="background:var(--green2)">合わせる</button></div>
 </div></div>
 
@@ -820,18 +820,15 @@ function start(ids,mode,label,pack){
 function ZOOM(){return S.zoom||0.92}
 /* ---------- 手書きメモ（問題ごとに線を座標で保存。拡大率を変えてもずれない） ---------- */
 var MKEY="kyoute-chiri-dojo-memo-v1";
-var MEMO=(function(){try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(e){return{}}})();
+try{localStorage.removeItem(MKEY)}catch(e){}   // 以前の版で保存したメモは消す（メモは、その場かぎり）
 var MM={on:false,id:null,strokes:[],cur:null,pid:null,lw:2,scale:1};
 var MMCOLOR="rgba(214,40,40,.9)";
 function mmLoad(id){
-  MM.id=id;MM.strokes=(MEMO[id]||[]).map(function(s){return s.slice()});MM.cur=null;MM.pid=null;
+  MM.id=id;MM.strokes=[];MM.cur=null;MM.pid=null;
   var c=$("qMemo");c.getContext("2d").clearRect(0,0,c.width,c.height);
   mmBtns();
 }
-function mmSave(){
-  if(MM.strokes.length)MEMO[MM.id]=MM.strokes;else delete MEMO[MM.id];
-  try{localStorage.setItem(MKEY,JSON.stringify(MEMO))}catch(e){toast("メモを保存できませんでした（容量がいっぱいです）")}
-}
+function mmSave(){}   // メモは保存しない（問題を移ると消える）
 function mmLayout(){
   var c=$("qMemo"),im=$("qImg"),w=im.clientWidth,h=im.clientHeight;
   if(!w||!h)return;
@@ -891,7 +888,7 @@ function mmPlace(){var b=document.querySelector("#quiz .qbar");$("mmFloat").styl
 function mmBtns(){
   $("mmUndo").disabled=!MM.strokes.length;$("mmClear").disabled=!MM.strokes.length;
   $("mmOn").textContent=MM.on?"✏️ メモ中（タップでおわる）":"✏️ メモを書く";
-  $("mmNote").textContent=MM.on?"スクロールは画像の外をなぞる":(MM.strokes.length?"この問題には書き込みがあります":"画像に手書きで書き込めます（問題ごとに残ります）");
+  $("mmNote").textContent=MM.on?"スクロールは画像の外をなぞる":(MM.strokes.length?"次の問題へ進むと消えます":"画像に手書きで書き込めます（次の問題へ進むと消えます）");
 }
 function mmSet(on){
   MM.on=!!on;$("qBox").classList.toggle("drawing",MM.on);$("mmFloat").classList.toggle("hidden",!MM.on);
@@ -1234,9 +1231,9 @@ var AKEY="kyoute-chiri-dojo-acct-v1";
 var ACCT=(function(){try{return JSON.parse(localStorage.getItem(AKEY))}catch(e){return null}})();
 function acctSave(){try{if(ACCT)localStorage.setItem(AKEY,JSON.stringify(ACCT));else localStorage.removeItem(AKEY)}catch(e){}}
 function syncUrl(){return (window.SYNC&&window.SYNC.url)||"";}
-function payload(){return {app:"kyoute-chiri-dojo",v:1,t:Date.now(),s:S,m:MEMO};}
-function sumOf(p){var s=p.s||{},h=s.h||{};return{xp:s.xp||0,n:Object.keys(h).filter(function(k){return BYID[k]}).length,memo:Object.keys(p.m||{}).length,t:p.t||0};}
-function sumHtml(a){return "XP "+a.xp+"<br>解いた問題 "+a.n+"問<br>手書きメモ "+a.memo+"問";}
+function payload(){return {app:"kyoute-chiri-dojo",v:1,t:Date.now(),s:S};}
+function sumOf(p){var s=p.s||{},h=s.h||{};return{xp:s.xp||0,n:Object.keys(h).filter(function(k){return BYID[k]}).length,t:p.t||0};}
+function sumHtml(a){return "XP "+a.xp+"<br>解いた問題 "+a.n+"問";}
 function enc(p){return "KCD1."+btoa(unescape(encodeURIComponent(JSON.stringify(p))));}
 function dec(t){
   t=String(t||"").trim();
@@ -1246,7 +1243,6 @@ function dec(t){
   if(!j||j.app!=="kyoute-chiri-dojo"||!j.s||typeof j.s!=="object")throw new Error("bad");
   return j;
 }
-function memoStore(){try{localStorage.setItem(MKEY,JSON.stringify(MEMO))}catch(e){}}
 function mergeIn(p){
   var r=p.s||{},L=S;
   Object.keys(r.h||{}).forEach(function(k){var a=r.h[k],b=L.h[k];if(!b||(a.a||0)>(b.a||0))L.h[k]=a;});
@@ -1258,19 +1254,17 @@ function mergeIn(p){
   L.nread=L.nread||{};Object.keys(r.nread||{}).forEach(function(k){L.nread[k]=1});
   if(r.tips){L.tips=L.tips||{};Object.keys(r.tips).forEach(function(k){if(r.tips[k])L.tips[k]=1});}
   save();
-  Object.keys(p.m||{}).forEach(function(k){if(!MEMO[k]||p.m[k].length>MEMO[k].length)MEMO[k]=p.m[k];});
-  memoStore();
 }
 function replaceWith(p){
   try{localStorage.setItem(KEY,JSON.stringify(p.s||{}))}catch(e){}
-  S=load();MEMO=p.m||{};memoStore();
+  S=load();
 }
 var XP_=null,XFROM="";
 function markSynced(){if(ACCT){ACCT.last=Date.now();acctSave();}}
 function askApply(p,from){
   XP_=p;XFROM=from;
   $("xTitle").textContent=from+"から読み込み";
-  var a=sumOf({s:S,m:MEMO}),b=sumOf(p);
+  var a=sumOf({s:S}),b=sumOf(p);
   $("xBody").innerHTML='<div class="cmp"><div><small>この端末</small>'+sumHtml(a)+'</div><div><small>読み込むデータ'+(b.t?"（"+dt(b.t)+"）":"")+"</small>"+sumHtml(b)+"</div></div>";
   $("xModal").classList.remove("hidden");
 }
@@ -1381,7 +1375,7 @@ function renderCloud(){
 }
 function renderData(){
   $("iData").innerHTML='<div id="iCloud"></div><div class="h3">引き継ぎコード（アカウント不要）</div>'+
-    '<div class="note">機種変更や、ほかの端末に記録を移せます。成績・XP・ブックマーク・手書きメモが入ります。</div>'+
+    '<div class="note">機種変更や、ほかの端末に記録を移せます。成績・XP・ブックマークが入ります。</div>'+
     '<div class="row2"><button class="btn" id="xMake">コードを作る</button></div>'+
     '<div id="xOut" class="hidden"><textarea class="fld" id="xCode" rows="4" readonly></textarea><div class="row2"><button class="btn" id="xCopy">コピー</button><button class="btn" id="xFile">ファイルで保存</button></div></div>'+
     '<div class="h3">読み込む</div>'+
