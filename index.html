@@ -214,6 +214,7 @@ img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 .suDesc{font-size:13px;color:var(--sub);line-height:1.7;margin-top:6px}
 .links{display:flex;align-items:center;flex-wrap:wrap}
 .links a{margin-right:auto}
+.links .kaib{margin-right:auto;background:var(--green);color:#fff;border:1.5px solid var(--green);border-radius:8px;padding:5px 12px;font-size:12.5px;font-weight:800}
 .links .rep{border:1.5px solid var(--mark);color:var(--mark);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;background:#fff}
 /* table (復習・ブックマーク) */
 .tools{display:flex;align-items:center;flex-wrap:wrap;margin:0 0 8px}
@@ -491,6 +492,12 @@ table.dt a{color:var(--green2)}
   </div></div>
   <div class="qimg"><img id="peekImg" alt="同じ大問の問題"></div>
 </div>
+<div class="peek hidden" id="kai">
+  <div class="ph"><div class="in">
+    <div class="pt"><b id="kaiT"></b><button id="kaiX">✕ 閉じる</button></div>
+  </div></div>
+  <div class="qimg"><img id="kaiImg" alt="解説"><div class="note" id="kaiMsg" style="padding:24px 16px;text-align:center"></div></div>
+</div>
 <div class="pop" id="pop"></div>
 <div class="toast" id="toast"></div>
 <div class="modal hidden" id="fbModal"><div class="box">
@@ -518,6 +525,7 @@ table.dt a{color:var(--green2)}
 
 <!-- 問題の目録（どの問題パックを読み込むか）。手順の説明もこのファイルの先頭にあります -->
 <script src="questions/index.js"></script>
+<script src="questions/kaisetsu/index.js"></script>
 <script>
 /* =====================================================================
  * 共テ地理 過去問道場 ― ゲーム本体
@@ -527,6 +535,8 @@ table.dt a{color:var(--green2)}
 var PACKS = [], IMGS = {}, LOAD_ERRORS = [];
 function QPACK(p){ PACKS.push(p); }
 function QIMG(id, map){ IMGS[id] = map; }
+var KAIS = {}, KAIS_LOADING = {};
+function KAI(id, map){ KAIS[id] = map; }   // questions/kaisetsu/<年>.js（解説画像）が呼ぶ
 
 (function loadPacks(){
   var list = window.QUESTION_PACKS;
@@ -599,6 +609,7 @@ function show(id,mode){
 try{history.replaceState({v:"home"},"")}catch(e){}
 window.addEventListener("popstate",function(e){
   if(PEEK.open){closePeek();return;}
+  if(KAI_S.open){closeKai();return;}
   if(OV.open){closeOv();return;}
   var v=(e.state&&e.state.v)||"home";
   if(VIEW==="quiz"&&R&&R.mode==="exam"&&!Object.keys(R.res).length&&!R.back){
@@ -937,6 +948,37 @@ function renderPeek(){
   im.style.width=((R&&R.zoom)||ZOOM())*100+"%";
 }
 function closePeek(){PEEK.open=false;$("peek").classList.add("hidden");document.body.style.overflow="";}
+/* ---------- 解説（問ごとの画像。questions/kaisetsu/<年>.js を開いたときに読み込む） ---------- */
+var KAI_S={open:false,q:null};
+function hasKai(q){var l=(window.KAISETSU||{})[q.y];return !!l&&l.indexOf(q.no)>=0;}
+function loadKai(y,cb){
+  if(KAIS[y])return cb();
+  if(KAIS_LOADING[y]){KAIS_LOADING[y].push(cb);return;}
+  KAIS_LOADING[y]=[cb];
+  var s=document.createElement("script");s.src="questions/kaisetsu/"+y+".js";
+  var done=function(){var l=KAIS_LOADING[y];delete KAIS_LOADING[y];l.forEach(function(f){f()});};
+  s.onload=done;s.onerror=function(){if(s.parentNode)s.parentNode.removeChild(s);done();};
+  document.body.appendChild(s);
+}
+function openKai(){
+  var q=cur();if(!hasKai(q))return;
+  KAI_S.open=true;KAI_S.q=q;
+  $("kaiT").textContent="📖 "+qname(q)+" の解説";
+  $("kai").classList.remove("hidden");$("kai").scrollTop=0;document.body.style.overflow="hidden";
+  try{history.pushState({v:"quiz",peek:1},"")}catch(e){}
+  var im=$("kaiImg"),msg=$("kaiMsg");
+  im.style.display="none";im.removeAttribute("src");msg.textContent="読み込み中…";
+  im.style.width=((R&&R.zoom)||ZOOM())*100+"%";
+  loadKai(q.y,function(){
+    if(!KAI_S.open||KAI_S.q!==q)return;
+    var d=KAIS[q.y]&&KAIS[q.y][q.no];
+    if(d){im.src="data:image/jpeg;base64,"+d;im.style.display="";msg.textContent="";}
+    else msg.textContent="解説を読み込めませんでした（通信を確認してもう一度ひらいてください）";
+  });
+}
+function closeKai(){KAI_S.open=false;$("kai").classList.add("hidden");document.body.style.overflow="";}
+$("kaiX").onclick=function(){if(KAI_S.open)history.back();};
+
 $("qPeek").onclick=function(){if(TIP)tipDone();openPeek();};  // ヒント中にボタン自体を押しても「わかった」扱い
 /* 初回ヒント：「わかった」を押すまで画面を暗くして、ほかの操作をできなくする */
 var TIP=false;
@@ -1013,8 +1055,9 @@ function renderSheet(){
     var ok=R.res[id];
     fb.innerHTML='<div class="fb '+(ok?"ok":"ng")+'"><span class="big">'+(ok?"○":"×")+'</span>'+(ok?"正解！":"正解は "+q.m.map(function(m){return circ(m[1])}).join("・"))+
       (R.lastGain?'<span class="gain">+'+R.lastGain+" XP</span>":"")+'</div>'+
-      '<div class="links">'+(q.ex?'<a href="'+esc(q.ex)+'" target="_blank" rel="noopener">解説を読む（外部サイト）↗</a>':"")+'<button class="rep" id="qRep">'+((S.rep&&S.rep[id])?"🚩 報告済み":"🚩 間違いを報告")+'</button></div>';
+      '<div class="links">'+(hasKai(q)?'<button class="kaib" id="qKai">📖 解説を見る</button>':(q.ex?'<a href="'+esc(q.ex)+'" target="_blank" rel="noopener">解説を読む（外部サイト）↗</a>':""))+'<button class="rep" id="qRep">'+((S.rep&&S.rep[id])?"🚩 報告済み":"🚩 間違いを報告")+'</button></div>';
     $("qRep").onclick=function(){openFb(q)};
+    if($("qKai"))$("qKai").onclick=openKai;
     if(R.mode==="review"){var sv=R.back;addBtn(acts,"‹ 結果にもどる","btn",false,function(){history.back();});}
     else addBtn(acts,R.i<R.ids.length-1?"次の問題 ›":"結果を見る","btn",false,next);
   }
@@ -1211,7 +1254,7 @@ function openPk(id){
     (p.note?"<tr><th>出典・メモ</th><td>"+esc(p.note)+"</td></tr>":"")+"</tbody></table>";
   h+="<h3>大問の一覧</h3><table class=\"dt\"><thead><tr><th>大問</th><th>タイトル</th><th>分野</th><th>問数</th></tr></thead><tbody>"+
     dm.map(function(d,i){var n=qs.filter(function(x){return x.d===i+1}).length;
-      return "<tr><td class=\"c\">第"+(i+1)+"問</td><td>"+esc(d.title||"")+(d.explain?'<br><a href="'+esc(d.explain)+'" target="_blank" rel="noopener">解説 ↗</a>':"")+"</td><td>"+esc(d.cat||"")+"</td><td class=\"c\">"+n+"</td></tr>"}).join("")+"</tbody></table>";
+      return "<tr><td class=\"c\">第"+(i+1)+"問</td><td>"+esc(d.title||"")+(d.explain?'<br><a href="'+esc(d.explain)+'" target="_blank" rel="noopener">外部の解説 ↗</a>':"")+"</td><td>"+esc(d.cat||"")+"</td><td class=\"c\">"+n+"</td></tr>"}).join("")+"</tbody></table>";
   h+="<h3>正解の一覧</h3><div class=\"note\" style=\"margin-bottom:8px\">解答番号 → 正解の選択肢。複数の解答番号がある問題は、すべて合って○です。</div><table class=\"dt\"><thead><tr><th>通し</th><th>問</th><th>解答番号 → 正解</th></tr></thead><tbody>";
   var last=0;
   qs.forEach(function(x){
@@ -1317,7 +1360,7 @@ function renderSync(){
   el.classList.remove("hidden");
   if(!ACCT){el.innerHTML='<button class="linkb" id="sbIn" style="margin:0">☁ ログインして、成績をクラウドに保存する ›</button>';$("sbIn").onclick=openAcct;return;}
   var st=SYNCST.busy?"同期中 …":SYNCST.err?'<span class="er">⚠ '+esc(SYNCST.err)+"</span>":ACCT.last?"最終同期 "+dt(ACCT.last):"まだ同期していません";
-  el.innerHTML='<div class="sbt">☁ <b>'+esc(ACCT.id)+"</b>"+(st.indexOf("<span")===0?st:"<span>"+st+"</span>")+'</div><div class="sbb"><button id="sbLoad">読み込み</button><button id="sbSave">保存</button></div>';
+  el.innerHTML='<div class="sbt">☁ <b>'+esc(ACCT.id)+"</b>"+(st.indexOf("<span")===0?st:"<span>"+st+"</span>")+'</div><div class="sbb"><button id="sbLoad">読み込み</button><button id="sbSave">上書き保存</button></div>';
   $("sbLoad").disabled=$("sbSave").disabled=SYNCST.busy;
   $("sbSave").onclick=function(){syncUp(true)};
   $("sbLoad").onclick=function(){
