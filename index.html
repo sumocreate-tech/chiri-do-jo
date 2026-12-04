@@ -1073,7 +1073,7 @@ function grade(){
   if(ok){R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);var g=10+Math.min(R.combo-1,10)*2;R.lastGain=g;R.xp+=g;S.xp+=g;}
   else{R.combo=0;R.lastGain=0;}
   if(R.combo>S.best)S.best=R.combo;
-  save();pop(ok);updCombo();renderSheet();tick();syncUp();
+  save();pop(ok);updCombo();renderSheet();tick();syncSoon();
 }
 function updCombo(){var c=$("qCombo");c.textContent=R&&R.combo>=2?"🔥 "+R.combo+"コンボ":"";c.classList.toggle("hot",!!R&&R.combo>=5);}
 function next(){if(R.i<R.ids.length-1){R.i++;renderQ();}else finish();}
@@ -1085,7 +1085,7 @@ function finishExam(){
   R.ids.forEach(function(id){var q=BYID[id],ok=isRight(q,R.ans[id]);R.res[id]=ok;record(q,ok);if(ok){R.xp+=10;S.xp+=10;}});
   var s=R.ids.filter(function(id){return R.res[id]}).length;
   S.exams.push({y:R.pack,s:s,n:R.ids.length,t:Math.round((R.tEnd-R.t0)/1000),d:Date.now()});
-  save();finish();syncUp();
+  save();finish();syncSoon(true);
 }
 function finish(){
   stopTimer();
@@ -1116,7 +1116,7 @@ function review(id){
 $("qQuit").onclick=function(){
   if(R&&R.back){history.back();return;}
   if(R&&!window.confirm("中断してホームにもどりますか？（解いた分の記録は残ります）"))return;
-  stopTimer();show("home");syncUp();
+  stopTimer();show("home");syncSoon(true);
 };
 $("qStar").onclick=function(){var id=cur().id;if(S.star[id])delete S.star[id];else S.star[id]=1;save();renderSheet();};
 
@@ -1316,7 +1316,7 @@ $("xNo").onclick=closeX;
 $("xMerge").onclick=function(){if(!XP_)return;mergeIn(XP_);if(XFROM==="クラウド")markSynced();closeX();renderHome();updBadge();renderData();toast("合わせて読み込みました");};
 $("xRep").onclick=function(){if(!XP_)return;if(!window.confirm("この端末の記録を、読み込むデータで置き換えます。よろしいですか？"))return;replaceWith(XP_);if(XFROM==="クラウド")markSynced();closeX();renderHome();updBadge();renderData();toast("読み込みました");};
 
-var ERRS={exists:"そのIDはすでに使われています。別のIDにしてください",nouser:"そのIDは見つかりません。「新規作成」を押してください",auth:"IDか合言葉が違います",full:"登録できる人数の上限です",big:"データが大きすぎて保存できません",bad:"IDは1〜32文字、合言葉は4文字以上で入力してください"};
+var ERRS={server:"サーバー側でエラーが出ました。少し時間をおいてからもう一度どうぞ",exists:"そのIDはすでに使われています。別のIDにしてください",nouser:"そのIDは見つかりません。「新規作成」を押してください",auth:"IDか合言葉が違います",full:"登録できる人数の上限です",big:"データが大きすぎて保存できません",bad:"IDは1〜32文字、合言葉は4文字以上で入力してください"};
 function sha256hex(str){
   if(!(window.crypto&&crypto.subtle&&window.TextEncoder))return Promise.reject(new Error("crypto"));
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(str)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return (x<16?"0":"")+x.toString(16)}).join("")});
@@ -1335,9 +1335,24 @@ function cred(){
 }
 
 /* ---------- 自動アップロード／ホームの同期ボタン ---------- */
+/* 同期の回数をおさえる（Apps Script の無料枠を使いすぎないため）
+   ・1問ごとではなく、変更があってから一定時間あとにまとめて1回だけ送る
+   ・通常は前回の同期から2分以上、ホームにもどる／試験終了のときは1分以上あける
+   ・アプリを閉じる／別のアプリに切りかえるときは、残っていれば送る */
+var SYNC_T=null,SYNC_LAST=0;
+function syncSoon(urgent){
+  if(!ACCT||!syncUrl()||SYNC_T)return;
+  var ago=Date.now()-SYNC_LAST;
+  var wait=urgent?Math.max(3000,60000-ago):Math.max(20000,120000-ago);
+  SYNC_T=setTimeout(function(){SYNC_T=null;SYNC_LAST=Date.now();syncUp();},wait);
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden&&SYNC_T){clearTimeout(SYNC_T);SYNC_T=null;SYNC_LAST=Date.now();syncUp();}
+});
 var SYNCST={busy:false,again:false,err:""};
 function syncUp(manual){
   if(!ACCT||!syncUrl())return;
+  SYNC_LAST=Date.now();
   if(SYNCST.busy){SYNCST.again=true;return;}
   SYNCST.busy=true;SYNCST.err="";renderSync();
   // 先にクラウドの内容を取り込んで合わせてから保存する（別の端末の記録を上書きで消さないため）
