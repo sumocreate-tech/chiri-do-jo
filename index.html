@@ -887,6 +887,8 @@ var MM={on:false,id:null,strokes:[],cur:null,pid:null,lw:2,scale:1,blk:false,lt:
 var MMCOLOR="rgba(214,40,40,.9)";
 function mmLoad(id){
   MM.id=id;MM.strokes=[];MM.cur=null;MM.pid=null;
+  if(MM.reset)MM.reset();
+  if(MM.on)mmSet(false);   // 問題が変わったらメモは閉じる
   var c=$("qMemo");c.getContext("2d").clearRect(0,0,c.width,c.height);
   mmBtns();
 }
@@ -974,7 +976,23 @@ function mmPinchEnd(){
   function gInfo(){var a=touches();if(a.length<2)return null;var p=a[0],q=a[1];
     return {mx:(p.x+q.x)/2,my:(p.y+q.y)/2,d:Math.max(10,Math.hypot(p.x-q.x,p.y-q.y))};}
   function gEnd(){if(!G)return;G=null;mmPinchEnd();}
+  // 指が離れた通知（pointerup）を取りこぼすと、消えない「幽霊の指」が残り、1本指でも2本指扱いになる。
+  // 最初の指(isPrimary)が置かれた時点・全部の指が離れた時点で、残っている指の記録を全部捨てる
+  function clearTouches(){
+    for(var k in PT)if(PT[k].t!=="pen")delete PT[k];
+    if(G)gEnd();
+    if(!Object.keys(PT).length)MM.blk=false;
+  }
+  MM.reset=clearTouches;
+  document.addEventListener("touchend",function(e){if(!e.touches.length)clearTouches();},true);
+  document.addEventListener("touchcancel",function(e){if(!e.touches.length)clearTouches();},true);
+  window.addEventListener("blur",clearTouches);
+  document.addEventListener("visibilitychange",clearTouches);
   c.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="touch"&&e.isPrimary){
+      clearTouches();
+      if(MM.pid!==null&&!MM.penStroke){if(MM.cur&&MM.cur.length)MM.strokes.push(MM.cur);MM.cur=null;MM.pid=null;}   // 終わり損ねた線を片付ける
+    }
     PT[e.pointerId]={x:e.clientX,y:e.clientY,t:e.pointerType};
     if(!MM.on)return;
     if(!G&&e.pointerType!=="pen"&&!(MM.cur&&MM.penStroke)){
@@ -1136,6 +1154,42 @@ function openKai(){
     else msg.textContent="解説を読み込めませんでした（通信を確認してもう一度ひらいてください）";
   });
 }
+/* 解説・「同じ大問を見る」の画像もピンチで拡大（2本指のとき。1本指はふつうにスクロール） */
+function pinchView(imgId,wrapSel,scrollId){
+  var im=$(imgId),wrap=im.parentNode,sc=$(scrollId),Z=null;
+  function pts(e){var a=e.touches;return {x:(a[0].clientX+a[1].clientX)/2,y:(a[0].clientY+a[1].clientY)/2,d:Math.max(10,Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY))};}
+  function end(){
+    if(!Z)return;var z=Z;Z=null;if(z.raf)cancelAnimationFrame(z.raf);
+    im.style.transform="";im.style.willChange="";im.style.transformOrigin="";
+    im.style.width=(z.cur*z.s)+"%";
+    var r=im.getBoundingClientRect();
+    wrap.scrollLeft+=(r.left+z.fx*r.width)-z.nx;sc.scrollTop+=(r.top+z.fy*r.height)-z.ny;
+  }
+  wrap.addEventListener("touchstart",function(e){
+    if(e.touches.length!==2)return;
+    if(Z)end();
+    var g=pts(e),r=im.getBoundingClientRect();if(!r.width||!r.height)return;
+    e.preventDefault();
+    Z={fx:(g.x-r.left)/r.width,fy:(g.y-r.top)/r.height,l:r.left,t:r.top,w:r.width,h:r.height,
+       cur:parseFloat(im.style.width)||92,s:1,d:g.d,nx:g.x,ny:g.y};
+    im.style.transformOrigin="0 0";im.style.willChange="transform";
+  },{passive:false});
+  wrap.addEventListener("touchmove",function(e){
+    if(!Z)return;
+    if(e.touches.length<2)return;
+    e.preventDefault();
+    var g=pts(e);
+    Z.s=Math.max(50/Z.cur,Math.min(400/Z.cur,Z.s*g.d/Z.d));Z.d=g.d;Z.nx=g.x;Z.ny=g.y;
+    if(Z.raf)return;
+    Z.raf=requestAnimationFrame(function(){
+      if(!Z)return;Z.raf=0;
+      im.style.transform="translate("+(Z.nx-Z.fx*Z.w*Z.s-Z.l)+"px,"+(Z.ny-Z.fy*Z.h*Z.s-Z.t)+"px) scale("+Z.s+")";
+    });
+  },{passive:false});
+  function te(e){if(Z&&e.touches.length<2)end();}
+  wrap.addEventListener("touchend",te);wrap.addEventListener("touchcancel",te);
+}
+pinchView("kaiImg",".qimg","kai");pinchView("peekImg",".qimg","peek");
 function closeKai(){KAI_S.open=false;$("kai").classList.add("hidden");document.body.style.overflow="";}
 $("kaiX").onclick=function(){if(KAI_S.open)history.back();};
 
