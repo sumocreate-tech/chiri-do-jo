@@ -357,6 +357,7 @@ table.dt a{color:var(--green2)}
         <button class="mode" id="mWrong"><div class="ic">🔁</div><h3>復習モード</h3><p>最後に間違えた問題だけを出題。<span id="wrongN"></span></p></button>
         <button class="mode" id="mStar"><div class="ic">⭐</div><h3>ブックマーク</h3><p>あとで見直す印をつけた問題。<span id="starN"></span></p></button>
         <button class="mode" id="mStats"><div class="ic">📊</div><h3>成績</h3><p>分野別・年度別の正答率をチェック。</p></button>
+        <button class="mode" id="mSet"><div class="ic">⚙️</div><h3>設定</h3><p>操作ガイドの再表示・画像サイズなど。</p></button>
         <button class="mode fb" id="mFb"><span class="ic">💬</span><h3>ご意見・不具合を送る</h3><p>使いにくいところなど</p></button>
       </div>
     </div>
@@ -469,6 +470,22 @@ table.dt a{color:var(--green2)}
     <div class="chips" style="margin:-4px -4px 0"><button class="chip" data-i="score">スコアのしくみ</button><button class="chip" data-i="packs">問題パック・正解</button></div>
     <div class="sec" id="i-score"><h2>スコアのしくみ</h2><div class="panel" id="iScore"></div></div>
     <div class="sec" id="i-packs"><h2>読み込んだ問題パックと正解</h2><div class="panel" id="iPacks"></div></div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section id="settings" class="hidden">
+  <div class="top"><div class="in"><button class="back" data-go="home">‹ もどる</button>
+    <div class="brand"><h1><small>設定</small>操作ガイド・表示</h1></div></div></div>
+  <div class="wrap">
+    <div class="sec"><h2>操作ガイド（初めて使うときのヒント）</h2>
+      <div class="panel"><div id="setTips"></div>
+        <div class="note" style="margin-top:8px;font-size:12px">オンにすると、次にその画面を開いたとき、もう一度ガイドが出ます。</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="chip" id="setTipAll">すべてオンにする</button><button class="chip" id="setTipNone">すべてオフにする</button></div>
+      </div></div>
+    <div class="sec"><h2>問題画像の初期サイズ</h2>
+      <div class="panel"><div class="chips" id="setZoom"></div>
+        <div class="note" style="margin-top:6px;font-size:12px">問題を開いたときの大きさです。問題画面の「小・標準・大・特大」でも変えられます。</div></div></div>
   </div>
 </section>
 
@@ -620,7 +637,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* ---------- helpers ---------- */
 var VIEW="home";
 function show(id,mode){
-  ["home","setup","quiz","result","stats","notice","info","acct"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});
+  ["home","setup","quiz","result","stats","notice","info","acct","settings"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});
   window.scrollTo(0,0);if(id==="home")renderHome();
   if(mode!=="pop"){try{var st={v:id};if(mode==="replace"||id===VIEW)history.replaceState(st,"");else history.pushState(st,"");}catch(e){}}
   VIEW=id;
@@ -640,7 +657,7 @@ window.addEventListener("popstate",function(e){
   else if(v==="quiz")v="home";
   show(v,"pop");
 });
-document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t){var g=t.getAttribute("data-go");if(g==="home"&&(VIEW==="setup"||VIEW==="stats"||VIEW==="notice"||VIEW==="info"||VIEW==="acct")&&history.length>1){history.back();return;}stopTimer();show(g);}});
+document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t){var g=t.getAttribute("data-go");if(g==="home"&&(VIEW==="setup"||VIEW==="stats"||VIEW==="notice"||VIEW==="info"||VIEW==="acct"||VIEW==="settings")&&history.length>1){history.back();return;}stopTimer();show(g);}});
 function circ(n){return "①②③④⑤⑥⑦⑧⑨"[n-1]||String(n)}
 function ql(q){return q.t.indexOf(q.c)===0?q.t:q.c+"｜"+q.t}
 function qname(q){return PK[q.y].name+" 第"+q.d+"問 問"+q.q}
@@ -833,6 +850,20 @@ $("mPick").onclick=function(){openSetup("pick")};
 $("mStar").onclick=function(){openSetup("star")};
 $("mYear").onclick=function(){openSetup("exam")};
 $("mFb").onclick=function(){openFb(null)};
+/* ---------- 設定 ---------- */
+function renderSettings(){
+  $("setTips").innerHTML=TUTS.map(function(t){var on=!tipSeen(t.id);
+    return '<label class="ck" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;margin:6px 0;background:#fff;font-size:14px"><input type="checkbox" data-tut="'+t.id+'"'+(on?" checked":"")+'><span><b>'+esc(t.name)+'</b><br><small style="color:var(--ink2,#666)">'+esc(t.desc)+(on?"（まだ見ていない／次に表示）":"（表示済み）")+'</small></span></label>';}).join("");
+  Array.prototype.forEach.call($("setTips").querySelectorAll("input[data-tut]"),function(c){c.onchange=function(){tipMark(c.getAttribute("data-tut"),!c.checked);renderSettings();};});
+  var z=ZOOM();
+  var zb=$("setZoom");zb.innerHTML="";
+  [["小",0.8],["標準",0.92],["大",1.3],["特大",1.8]].forEach(function(a){
+    var b=document.createElement("button");b.className="chip"+(Math.abs(a[1]-z)<0.01?" on":"");b.textContent=a[0];
+    b.onclick=function(){S.zoom=a[1];save();renderSettings();};zb.appendChild(b);});
+}
+$("mSet").onclick=function(){renderSettings();show("settings");};
+$("setTipAll").onclick=function(){TUTS.forEach(function(t){tipMark(t.id,false)});renderSettings();toast("すべてのガイドを、次に開いたとき表示します");};
+$("setTipNone").onclick=function(){TUTS.forEach(function(t){tipMark(t.id,true)});renderSettings();toast("ガイドを出さないようにしました");};
 $("mStats").onclick=function(){renderStats();show("stats");};
 
 /* ---------- quiz engine ---------- */
@@ -1090,6 +1121,12 @@ $("kaiX").onclick=function(){if(KAI_S.open)history.back();};
 
 $("qPeek").onclick=function(){if(TIP)tipDone();openPeek();};  // ヒント中にボタン自体を押しても「わかった」扱い
 /* 初回ヒント：「わかった」を押すまで画面を暗くして、ほかの操作をできなくする */
+/* 操作ガイドの一覧。v を上げると、見終えた人にも（古い版しか見ていない人にも）もう一度出る。
+   S.tips[id] = 見終えた版の番号。以前の版（peek:1）までしか記録がない人は、版が上がったぶん再表示される */
+var TUTS=[{id:"peek",v:2,name:"「同じ大問を見る」ボタンの案内",desc:"図や文章が見当たらないときの場所を教えるガイド"}];
+function tutOf(id){for(var i=0;i<TUTS.length;i++)if(TUTS[i].id===id)return TUTS[i];return null;}
+function tipSeen(id){var t=tutOf(id);return !!(t&&S.tips&&(S.tips[id]||0)>=t.v);}
+function tipMark(id,on){var t=tutOf(id);if(!t)return;S.tips=S.tips||{};if(on)S.tips[id]=t.v;else delete S.tips[id];save();}
 var TIP=false;
 function showTip(){
   TIP=true;
@@ -1100,7 +1137,7 @@ function hideTip(){
   TIP=false;
   $("qTip").classList.remove("show");$("qTip").classList.add("hidden");$("qTipShade").classList.add("hidden");$("qPeek").classList.remove("lift");
 }
-function tipDone(){S.tips=S.tips||{};S.tips.peek=1;save();hideTip();}  // 押したら記録（2回目以降は出さない）
+function tipDone(){tipMark("peek",true);hideTip();}  // 押したら記録（2回目以降は出さない）
 $("qTipOk").onclick=function(e){e.stopPropagation();tipDone();};
 $("peekX").onclick=function(){if(PEEK.open)history.back();};
 function cur(){return BYID[R.ids[R.i]]}
@@ -1115,7 +1152,7 @@ function renderQ(){
   $("qImg").src="data:image/jpeg;base64,"+IMGS[q.y][q.no];
   $("qPeek").classList.toggle("hidden",sameDai(q).length<2);
   hideTip();
-  if(!(S.tips&&S.tips.peek)&&sameDai(q).length>1)showTip();  // どのモードでも、初めて問題を開いたとき（「わかった」を押すまで毎回）
+  if(!tipSeen("peek")&&sameDai(q).length>1)showTip();  // どのモードでも、初めて問題を開いたとき（「わかった」を押すまで毎回）
   applyZoom();
   R.qt0=Date.now();R.qfrozen=null;
   renderSheet();
@@ -1405,7 +1442,7 @@ function mergeIn(p){
   (r.exams||[]).forEach(function(e){if(!seen[e.d+"|"+e.y])L.exams.push(e)});
   L.exams.sort(function(a,b){return a.d-b.d});
   L.nread=L.nread||{};Object.keys(r.nread||{}).forEach(function(k){L.nread[k]=1});
-  if(r.tips){L.tips=L.tips||{};Object.keys(r.tips).forEach(function(k){if(r.tips[k])L.tips[k]=1});}
+  if(r.tips){L.tips=L.tips||{};Object.keys(r.tips).forEach(function(k){var v=+r.tips[k]||0;if(v>(+L.tips[k]||0))L.tips[k]=v});}
   save();
 }
 function replaceWith(p){
