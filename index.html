@@ -1369,7 +1369,7 @@ function openInfo(sec){
   if(sec)setTimeout(function(){var e=$("i-"+sec);if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.pageYOffset-8)},30);
 }
 $("bInfo").onclick=function(){openInfo()};
-function openAcct(){renderData();show("acct");}
+function openAcct(){renderData();show("acct");lbProbe();}
 $("bAcct").onclick=openAcct;
 $("resHow").onclick=function(){openInfo("score")};
 Array.prototype.forEach.call(document.querySelectorAll("[data-i]"),function(b){b.onclick=function(){var e=$("i-"+b.getAttribute("data-i"));window.scrollTo(0,e.getBoundingClientRect().top+window.pageYOffset-8)}});
@@ -1490,17 +1490,39 @@ function ext(a,b){for(var k in b)a[k]=b[k];return a;}
 // 保存のときに一緒に送る（ACCT.lb: true=参加 / false=やめる（1回送ったら null）/ null=触っていない）
 function lbFields(){if(!ACCT||ACCT.lb==null)return {};return ACCT.lb?{rp:1,rx:S.xp||0,rw:wxp(),rk:weekKey()}:{rp:0};}
 var LB={tab:"w",list:null,t:0,wk:"",busy:false,err:""};
-function openLb(){$("lbModal").classList.remove("hidden");lbLoad(false);lbRender();}
-function lbLoad(force){
-  if(!ACCT)return;
-  if(!force&&LB.list&&Date.now()-LB.t<60000)return;
+// 先に一覧を読んで参加状態をそろえ（別の端末でやめていたら、この端末から勝手に再参加しない）、そのあとクラウドと合わせて自分のXPを送る
+function lbRefresh(force){
+  lbLoad(force,function(){if(ACCT&&syncUrl())syncUp(false,function(){lbRender()});});
+}
+function openLb(){
+  $("lbModal").classList.remove("hidden");lbRender();
+  lbRefresh(false);
+}
+function lbLoad(force,done){
+  if(!ACCT){if(done)done();return;}
+  if(!force&&LB.list&&Date.now()-LB.t<60000){if(done)done();return;}
   LB.busy=true;LB.err="";lbRender();
   api({a:"rank",id:ACCT.id,h:ACCT.h}).then(function(r){
     LB.busy=false;
     if(!r.ok)LB.err=r.err==="bad"?"Apps Script がランキングにまだ対応していません（tools/sync/Code.gs を貼りかえて、新バージョンでデプロイしてください）":(ERRS[r.err]||"うまくいきませんでした");
-    else{LB.list=r.list||[];LB.wk=r.wk||"";LB.t=Date.now();}
-    lbRender();
-  }).catch(function(){LB.busy=false;LB.err="通信できませんでした";lbRender();});
+    else{LB.list=r.list||[];LB.wk=r.wk||"";LB.t=Date.now();lbReconcile();}
+    lbRender();if(done)done();
+  }).catch(function(){LB.busy=false;LB.err="通信できませんでした";lbRender();if(done)done();});
+}
+/* 参加しているかどうかは、サーバーのランキング一覧にIDがあるかで決める（この端末のメモだけに頼らない）
+   ・別の端末で参加していた → この端末も「参加中」にして、XPを送れるようにする
+   ・この端末で参加を送れたはずなのに一覧にいない → 別の端末でやめた、とみなして「未参加」にもどす */
+function lbReconcile(){
+  if(!ACCT||!LB.list)return;
+  var inList=LB.list.some(function(x){return x.id===ACCT.id});
+  if(inList&&ACCT.lb!==true&&ACCT.lb!==false){ACCT.lb=true;ACCT.lbOk=Date.now();acctSave();renderCloud();renderSync();if(!SYNCST.busy)syncSoon(true);}
+  else if(!inList&&ACCT.lb===true&&ACCT.lbOk){ACCT.lb=null;delete ACCT.lbOk;acctSave();renderCloud();renderSync();}
+}
+// ランキングの確認だけを1回する（ログイン直後・起動時。10分に1回まで）
+var LB_PROBE=0;
+function lbProbe(){
+  if(!ACCT||!syncUrl()||ACCT.lb===true||ACCT.lb===false||Date.now()-LB_PROBE<600000)return;
+  LB_PROBE=Date.now();lbLoad(true);
 }
 function lbRender(){
   if(!ACCT)return;
@@ -1524,10 +1546,10 @@ function lbRender(){
 $("lbClose").onclick=function(){$("lbModal").classList.add("hidden");};
 $("lbTabW").onclick=function(){LB.tab="w";lbRender();};
 $("lbTabT").onclick=function(){LB.tab="t";lbRender();};
-$("lbRef").onclick=function(){lbLoad(true);};
+$("lbRef").onclick=function(){lbRefresh(true);};
 function lbSet(on){
   if(on&&!window.confirm("ランキングに参加すると、ID「"+ACCT.id+"」と累計XP・今週のXPが、参加している他の人にも見えるようになります。参加しますか？"))return;
-  ACCT.lb=on;acctSave();LB.list=null;renderCloud();renderSync();syncUp(true);
+  ACCT.lb=on;delete ACCT.lbOk;acctSave();LB.list=null;renderCloud();renderSync();syncUp(true);
   if(!$("lbModal").classList.contains("hidden")){lbRender();setTimeout(function(){lbLoad(true)},4000);}
 }
 $("lbJoin").onclick=function(){lbSet(true);};
@@ -1547,9 +1569,10 @@ document.addEventListener("visibilitychange",function(){
   if(document.hidden&&SYNC_T){clearTimeout(SYNC_T);SYNC_T=null;SYNC_LAST=Date.now();syncUp();}
 });
 var SYNCST={busy:false,again:false,err:""};
-function syncUp(manual){
-  if(!ACCT||!syncUrl())return;
+function syncUp(manual,done){
+  if(!ACCT||!syncUrl()){if(done)done();return;}
   SYNC_LAST=Date.now();
+  SYNCST.cbs=SYNCST.cbs||[];if(done)SYNCST.cbs.push(done);
   if(SYNCST.busy){SYNCST.again=true;return;}
   SYNCST.busy=true;SYNCST.err="";renderSync();
   // 先にクラウドの内容を取り込んで合わせてから保存する（別の端末の記録を上書きで消さないため）
@@ -1558,11 +1581,12 @@ function syncUp(manual){
     if(r.d){try{mergeIn(JSON.parse(r.d))}catch(e){}}
     return api(ext({a:"save",id:ACCT.id,h:ACCT.h,d:JSON.stringify(payload())},lbFields()));
   }).then(function(r){
-    if(!r.ok)throw r;if(ACCT.lb===false){ACCT.lb=null;acctSave();}markSynced();if(manual)toast("クラウドに保存しました");
+    if(!r.ok)throw r;if(ACCT.lb===false){ACCT.lb=null;acctSave();}else if(ACCT.lb===true){ACCT.lbOk=Date.now();acctSave();}markSynced();if(manual)toast("クラウドに保存しました");
   }).catch(function(e){
     SYNCST.err=(e&&e.err&&ERRS[e.err])||"通信できませんでした";if(manual)toast("同期できませんでした");
   }).then(function(){
     SYNCST.busy=false;renderSync();
+    var cbs=SYNCST.cbs||[];SYNCST.cbs=[];cbs.forEach(function(f){try{f()}catch(e){}});
     if(SYNCST.again){SYNCST.again=false;syncUp();}
   });
 }
@@ -1605,7 +1629,7 @@ function renderCloud(){
     $("cSave").onclick=function(){
       if(!window.confirm("クラウドの内容を、この端末の記録で上書きします。よろしいですか？"))return;
       cbusy(true);cst("保存中 …");
-      api(ext({a:"save",id:ACCT.id,h:ACCT.h,d:JSON.stringify(payload())},lbFields())).then(function(r){cres(r,function(r){if(ACCT.lb===false){ACCT.lb=null;acctSave();}markSynced();cst("保存しました（"+dt(Date.parse(r.updated)||Date.now())+"）");toast("クラウドに保存しました");});}).catch(cfail);
+      api(ext({a:"save",id:ACCT.id,h:ACCT.h,d:JSON.stringify(payload())},lbFields())).then(function(r){cres(r,function(r){if(ACCT.lb===false){ACCT.lb=null;acctSave();}else if(ACCT.lb===true){ACCT.lbOk=Date.now();acctSave();}markSynced();cst("保存しました（"+dt(Date.parse(r.updated)||Date.now())+"）");toast("クラウドに保存しました");});}).catch(cfail);
     };
     $("cLoad").onclick=function(){
       cbusy(true);cst("読み込み中 …");
@@ -1623,7 +1647,7 @@ function renderCloud(){
     $("cIn").onclick=function(){
       var c=cred();if(!c)return;cbusy(true);cst("確認中 …");
       sha256hex("kcd1:"+c.id+":"+c.pw).then(function(h){return api({a:"login",id:c.id,h:h}).then(function(r){cres(r,function(r){
-        ACCT={id:c.id,h:h};acctSave();renderCloud();
+        ACCT={id:c.id,h:h};acctSave();renderCloud();LB_PROBE=0;lbProbe();
         if(r.has){$("cStat").textContent="ログインしました。「読み込む」でクラウドの記録を取り込めます。";}
         else $("cStat").textContent="ログインしました。「クラウドに保存」で記録を預けられます。";
       });});}).catch(cfail);
@@ -1741,6 +1765,7 @@ $("fbSend").onclick=function(){
 $("loading").style.display="none";
 renderHome();
 openFromLink();
+setTimeout(lbProbe,1500);
 /* ---------- オフライン対応（PWA）---------- */
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){
   navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(reg){
