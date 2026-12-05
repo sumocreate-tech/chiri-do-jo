@@ -215,6 +215,9 @@ img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 .links{display:flex;align-items:center;flex-wrap:wrap}
 .links a{margin-right:auto}
 .links .kaib{margin-right:auto;background:var(--green);color:#fff;border:1.5px solid var(--green);border-radius:8px;padding:5px 12px;font-size:12.5px;font-weight:800}
+.chishi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12px}
+.chishi .ch{font-weight:800;color:var(--green2);margin-right:2px}
+.chishi a{border:1.5px solid var(--green2);color:var(--green2);background:#fff;border-radius:999px;padding:3px 10px;font-weight:700;text-decoration:none}
 .links .rep{border:1.5px solid var(--mark);color:var(--mark);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;background:#fff}
 /* table (復習・ブックマーク) */
 .tools{display:flex;align-items:center;flex-wrap:wrap;margin:0 0 8px}
@@ -541,6 +544,8 @@ table.dt a{color:var(--green2)}
 <!-- 問題の目録（どの問題パックを読み込むか）。手順の説明もこのファイルの先頭にあります -->
 <script src="questions/index.js"></script>
 <script src="questions/kaisetsu/index.js"></script>
+<!-- 「世界の地誌」へのリンク表（なくても動く） -->
+<script src="questions/chishi.js"></script>
 <script>
 /* =====================================================================
  * 共テ地理 過去問道場 ― ゲーム本体
@@ -985,6 +990,48 @@ document.addEventListener("contextmenu",function(e){if(e.target.tagName==="IMG"|
   },{passive:false});
 })();
 
+/* ---------- 「世界の地誌」へのリンク（questions/chishi.js の表から作る） ---------- */
+function chishiUrl(l,from){
+  var t=l[1]||{},p=[];
+  ["go","mode","ov"].forEach(function(k){if(t[k])p.push(k+"="+encodeURIComponent(t[k]))});
+  if(from)p.push("from="+from);
+  return window.CHISHI.url+(p.length?"?"+p.join("&"):"")+(t.r?"#"+t.r:"");
+}
+function chishiDai(y,d){var C=window.CHISHI;return ((C&&C.daimon&&C.daimon[y])||[])[d-1]||[];}
+function chishiLinks(q){
+  var C=window.CHISHI;if(!C||!C.url)return [];
+  var key=q.y+"-"+q.d+"-"+q.q,out=[],seen={};
+  ((C.q&&C.q[key])||[]).concat(chishiDai(q.y,q.d)).forEach(function(l){if(l&&l[0]&&!seen[l[0]]&&out.length<6){seen[l[0]]=1;out.push({t:l[0],u:chishiUrl(l,key)});}});
+  return out;
+}
+function chishiHtml(q){
+  var L=chishiLinks(q);if(!L.length)return "";
+  return '<div class="chishi"><span class="ch">🗺 地誌で確認</span>'+L.map(function(x){return '<a href="'+esc(x.u)+'" target="_blank">'+esc(x.t)+"</a>"}).join("")+"</div>";
+}
+function chishiPk(y,d){
+  if(!window.CHISHI||!window.CHISHI.url)return "";
+  var L=chishiDai(y,d);if(!L.length)return "";
+  return "<br>"+L.map(function(l){return '<a href="'+esc(chishiUrl(l))+'" target="_blank">🗺 '+esc(l[0])+"</a>"}).join("　");
+}
+/* 世界の地誌から開いたとき：#q=2018-4-6（1問）／#d=2018-4（大問）／#y=2018（その年度をえらんで出題） */
+function openFromLink(){
+  var h=location.hash.replace(/^#/,""),m,y,d,list;
+  if(!/^[qdy]=\d{4}/.test(h))return;
+  try{history.replaceState({v:VIEW},"",location.pathname+location.search)}catch(e){}
+  if(VIEW==="quiz"&&R&&R.mode==="exam"&&!Object.keys(R.res).length){toast("本番演習の途中なので開きませんでした");return;}
+  stopTimer();
+  m=/^[qd]=(\d{4})-(\d+)(?:-(\d+))?$/.exec(h);
+  if(m){
+    y=m[1];d=+m[2];
+    list=QDATA.filter(function(x){return x.y===y&&x.d===d&&(!m[3]||x.q===+m[3])}).sort(function(a,b){return a.no-b.no});
+    if(list.length){start(list.map(function(x){return x.id}),"practice",m[3]?"地誌から（1問）":PK[y].name+" 第"+d+"問（地誌から）");return;}
+  }
+  y=h.slice(2,6);
+  if(PK[y]){S.pf.ys=[y];S.pf.ds=[];S.pf.cs=[];save();openSetup("pick");toast(PK[y].name+"の問題です。解きたい問題を選んでください");return;}
+  toast("リンク先の問題が見つかりませんでした");
+}
+window.addEventListener("hashchange",openFromLink);
+
 /* ---------- 同じ大問の問題を見る（図やリード文が前の問題にある時用） ---------- */
 var PEEK={open:false,q:null,sel:null};
 function sameDai(q){return QDATA.filter(function(x){return x.y===q.y&&x.d===q.d}).sort(function(a,b){return a.no-b.no})}
@@ -1117,7 +1164,7 @@ function renderSheet(){
     var ok=R.res[id];
     fb.innerHTML='<div class="fb '+(ok?"ok":"ng")+'"><span class="big">'+(ok?"○":"×")+'</span>'+(ok?"正解！":"正解は "+q.m.map(function(m){return circ(m[1])}).join("・"))+
       (R.lastGain?'<span class="gain">+'+R.lastGain+" XP</span>":"")+'</div>'+
-      '<div class="links">'+(hasKai(q)?'<button class="kaib" id="qKai">📖 解説を見る</button>':(q.ex?'<a href="'+esc(q.ex)+'" target="_blank" rel="noopener">解説を読む（外部サイト）↗</a>':""))+'<button class="rep" id="qRep">'+((S.rep&&S.rep[id])?"🚩 報告済み":"🚩 間違いを報告")+'</button></div>';
+      '<div class="links">'+(hasKai(q)?'<button class="kaib" id="qKai">📖 解説を見る</button>':(q.ex?'<a href="'+esc(q.ex)+'" target="_blank" rel="noopener">解説を読む（外部サイト）↗</a>':""))+'<button class="rep" id="qRep">'+((S.rep&&S.rep[id])?"🚩 報告済み":"🚩 間違いを報告")+'</button></div>'+chishiHtml(q);
     $("qRep").onclick=function(){openFb(q)};
     if($("qKai"))$("qKai").onclick=openKai;
     if(R.mode==="review"){var sv=R.back;addBtn(acts,"‹ 結果にもどる","btn",false,function(){history.back();});}
@@ -1316,7 +1363,7 @@ function openPk(id){
     (p.note?"<tr><th>出典・メモ</th><td>"+esc(p.note)+"</td></tr>":"")+"</tbody></table>";
   h+="<h3>大問の一覧</h3><table class=\"dt\"><thead><tr><th>大問</th><th>タイトル</th><th>分野</th><th>問数</th></tr></thead><tbody>"+
     dm.map(function(d,i){var n=qs.filter(function(x){return x.d===i+1}).length;
-      return "<tr><td class=\"c\">第"+(i+1)+"問</td><td>"+esc(d.title||"")+(d.explain?'<br><a href="'+esc(d.explain)+'" target="_blank" rel="noopener">外部の解説 ↗</a>':"")+"</td><td>"+esc(d.cat||"")+"</td><td class=\"c\">"+n+"</td></tr>"}).join("")+"</tbody></table>";
+      return "<tr><td class=\"c\">第"+(i+1)+"問</td><td>"+esc(d.title||"")+(d.explain?'<br><a href="'+esc(d.explain)+'" target="_blank" rel="noopener">外部の解説 ↗</a>':"")+chishiPk(p.id,i+1)+"</td><td>"+esc(d.cat||"")+"</td><td class=\"c\">"+n+"</td></tr>"}).join("")+"</tbody></table>";
   h+="<h3>正解の一覧</h3><div class=\"note\" style=\"margin-bottom:8px\">解答番号 → 正解の選択肢。複数の解答番号がある問題は、すべて合って○です。</div><table class=\"dt\"><thead><tr><th>通し</th><th>問</th><th>解答番号 → 正解</th></tr></thead><tbody>";
   var last=0;
   qs.forEach(function(x){
@@ -1656,6 +1703,7 @@ $("fbSend").onclick=function(){
 
 $("loading").style.display="none";
 renderHome();
+openFromLink();
 /* ---------- オフライン対応（PWA）---------- */
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){
   navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(reg){
