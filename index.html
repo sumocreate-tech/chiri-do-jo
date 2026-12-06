@@ -129,7 +129,7 @@ html{touch-action:manipulation}
 .qbox.ld:before{content:"問題を読み込み中…"}
 .qbox.er:before{content:"画像を読み込めませんでした。通信を確認して開き直してください";color:var(--ng);padding:0 16px;line-height:1.6}
 img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
-.qimg{-webkit-user-select:none;user-select:none}
+.qimg{-webkit-user-select:none;user-select:none;touch-action:pan-x pan-y}   /* ブラウザ本体のピンチ拡大（ページ全体が拡大されてずれる）を止める。1本指のスクロールはそのまま */
 /* 手書きメモ */
 .qpad{position:relative;width:max-content;margin:0 auto;box-sizing:content-box;padding:0 var(--pmx,0px) var(--pmb,0px);border-radius:6px}
 .qpad.paper{background:#f6efe0;box-shadow:inset 0 0 0 2px #e3d5b3}   /* 余白つき（画像の外にも書ける）ときの「メモ用紙」 */
@@ -1057,7 +1057,7 @@ function mmPinchStart(px,py){
   var pad=$("qPad"),r=pad.getBoundingClientRect();
   if(!r.width||!r.height){PZ=null;return;}
   PZ={fx:(px-r.left)/r.width,fy:(py-r.top)/r.height,l:r.left,t:r.top,w:r.width,
-      cur:boxPx(),wc:wcPx(),s:1,nx:px,ny:py};
+      cur:boxPx(),wc:wcPx(),s:1,nx:px,ny:py,sy:window.pageYOffset,sx:$("qImgWrap").scrollLeft};
   pad.style.transformOrigin="0 0";pad.style.willChange="transform";
 }
 function mmPinch(k,nx,ny){
@@ -1068,7 +1068,7 @@ function mmPinch(k,nx,ny){
   PZ.raf=requestAnimationFrame(function(){
     if(!PZ)return;PZ.raf=0;
     var pad=$("qPad"),hh=PZ.hh||(PZ.hh=pad.offsetHeight);
-    var tx=PZ.nx-PZ.fx*PZ.w*PZ.s-PZ.l,ty=PZ.ny-PZ.fy*hh*PZ.s-PZ.t;
+    var tx=PZ.nx-PZ.fx*PZ.w*PZ.s-PZ.l+(PZ.sx-$("qImgWrap").scrollLeft),ty=PZ.ny-PZ.fy*hh*PZ.s-PZ.t+(PZ.sy-window.pageYOffset);   // ピンチ中にページが動いても、つまんだ位置からずれない
     pad.style.transform="translate("+tx+"px,"+ty+"px) scale("+PZ.s+")";
   });
 }
