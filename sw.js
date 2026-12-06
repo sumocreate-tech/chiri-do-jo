@@ -41,10 +41,11 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;          // Googleフォーム等はそのまま通す
-  if (url.pathname.indexOf("/questions/img/") >= 0) { e.respondWith(cacheFirst(req)); return; }
+  // 問題画像（questions/img/）・解説画像（questions/kai/<年>/）は保存済みを優先
+  if (/\/questions\/(img|kai)\/[^/]+\/[^/]+\.jpg$/.test(url.pathname)) { e.respondWith(cacheFirst(req)); return; }
   e.respondWith(networkFirst(req));
 });
-// 問題画像：保存済みならすぐそれを使う（速い・通信しない）。
+// 問題・解説の画像：保存済みならすぐそれを使う（速い・通信しない）。
 // 裏でブラウザのキャッシュ経由の更新確認だけしておくので、画像を差し替えたときも次からは新しくなる
 function cacheFirst(req) {
   return caches.open(CACHE).then(function (c) {
