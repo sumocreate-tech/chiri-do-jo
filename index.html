@@ -366,8 +366,6 @@ table.dt a{color:var(--green2)}
   #qTools .navdots{padding-bottom:8px}
   #qTools .zoom{flex-wrap:wrap;padding-bottom:8px}
   #qTools .zoom .hint{display:none}
-  #qTools .zoom button[data-z]{flex:1 1 0;margin-right:5px;padding:7px 0;font-size:13px}
-  #qTools .zoom button[data-z]:nth-child(4){margin-right:0}
   #qTools .zoom .peekb{flex:1 1 100%;margin:8px 0 0;padding:10px;font-size:14px}
   #qTools .tip{right:0}
   #qTools .memobar{flex-wrap:wrap;padding-bottom:4px}
@@ -483,8 +481,7 @@ table.dt a{color:var(--green2)}
   <div class="meta" id="qMeta"></div>
   <div class="navdots hidden" id="qDots"></div>
   <div class="zoom">
-    <button data-z="0.8">小</button><button data-z="0.92">標準</button><button data-z="1.3">大</button><button data-z="1.8">特大</button>
-    <span class="hint">ピンチでも拡大できます</span>
+    <span class="hint">2本指でつまんで拡大・縮小できます</span>
     <button class="peekb hidden" id="qPeek">📖 同じ大問を見る</button>
     <div class="tip hidden" id="qTip">図や文章が見当たらないときはここ！<br>このボタンで、同じ大問のほかの問題（リード文や図）を見られます。<button id="qTipOk">わかった</button></div>
   </div>
@@ -1065,7 +1062,7 @@ function mmPinchStart(px,py){
 }
 function mmPinch(k,nx,ny){
   if(!PZ)return;
-  var s=PZ.s*k,lo=0.45*PZ.wc/PZ.cur,hi=4*PZ.wc/PZ.cur;
+  var s=PZ.s*k,lo=PZ.wc/(1+2*MXF)/PZ.cur,hi=4*PZ.wc/PZ.cur;   // 小さくできるのは、用紙（書ける範囲）ぜんぶが画面の幅に入るまで
   s=Math.max(lo,Math.min(hi,s));PZ.s=s;PZ.nx=nx;PZ.ny=ny;
   if(PZ.raf)return;
   PZ.raf=requestAnimationFrame(function(){
@@ -1146,6 +1143,21 @@ function mmPinchEnd(){
   c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
   c.addEventListener("touchstart",function(e){if(MM.on)e.preventDefault()},{passive:false});  // 書いている間はスクロールさせない
   c.addEventListener("touchmove",function(e){if(MM.on)e.preventDefault()},{passive:false});
+})();
+/* メモ中でないときも、2本指のピンチで拡大・縮小（メモ中は上の書き込み処理が受け持つ） */
+(function(){
+  var w=$("qImgWrap"),d0=0,on=false;
+  function pt(e){var a=e.touches;return {x:(a[0].clientX+a[1].clientX)/2,y:(a[0].clientY+a[1].clientY)/2,d:Math.max(10,Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY))};}
+  w.addEventListener("touchstart",function(e){
+    if(MM.on||e.touches.length!==2||VIEW!=="quiz"||!R)return;
+    e.preventDefault();var g=pt(e);d0=g.d;on=true;mmPinchStart(g.x,g.y);
+  },{passive:false});
+  w.addEventListener("touchmove",function(e){
+    if(!on)return;if(e.touches.length<2)return;e.preventDefault();
+    var g=pt(e);mmPinch(g.d/d0,g.x,g.y);d0=g.d;
+  },{passive:false});
+  function te(e){if(on&&e.touches.length<2){on=false;mmPinchEnd();}}
+  w.addEventListener("touchend",te);w.addEventListener("touchcancel",te);
 })();
 $("mmFit").onclick=function(){R.zw=null;applyZoom();mmScrollTo($("qImg"),true);};          // 画像を画面の幅に合わせる（もとの倍率）
 $("mmAll").onclick=function(){R.zw=1/(1+2*MXF);applyZoom();mmScrollTo($("qPad"),true);};   // 余白もふくめた用紙ぜんぶを画面に入れる
@@ -1473,10 +1485,8 @@ $("qQuit").onclick=function(){
 $("qStar").onclick=function(){var id=cur().id;if(S.star[id])delete S.star[id];else S.star[id]=1;save();renderSheet();};
 
 /* zoom */
-Array.prototype.forEach.call(document.querySelectorAll(".zoom button[data-z]"),function(b){b.onclick=function(){R.zoom=parseFloat(b.getAttribute("data-z"));R.zw=null;S.zoom=R.zoom;save();applyZoom();}});
 function applyZoom(){
   setBoxW(wcPx()*(R.zw||R.zoom));mmLayout();
-  Array.prototype.forEach.call(document.querySelectorAll(".zoom button[data-z]"),function(b){b.classList.toggle("on",!R.zw&&Math.abs(parseFloat(b.getAttribute("data-z"))-R.zoom)<0.01)});
 }
 
 /* timer */
