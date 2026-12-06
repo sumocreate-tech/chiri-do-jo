@@ -21,10 +21,17 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("message", function (e) {
   if (!e.data || e.data.type !== "cacheAll") return;
   var urls = e.data.urls || [];
+  // 問題画像も含めて数百ファイルあるので、4本ずつ順番に保存する（一度に通信しすぎて画面が重くならないように）
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return Promise.all(urls.map(function (u) {
-      return c.match(u).then(function (hit) { if (!hit) return c.add(u).catch(function () {}); });
-    }));
+    var i = 0;
+    function worker() {
+      if (i >= urls.length) return Promise.resolve();
+      var u = urls[i++];
+      return c.match(u, { ignoreSearch: true }).then(function (hit) {
+        if (!hit) return c.add(u).catch(function () {});
+      }).then(worker);
+    }
+    return Promise.all([worker(), worker(), worker(), worker()]);
   }).then(function () {
     return self.clients.matchAll().then(function (cs) { cs.forEach(function (cl) { cl.postMessage({ type: "cached" }); }); });
   }));
@@ -34,8 +41,23 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;          // Googleフォーム等はそのまま通す
+  if (url.pathname.indexOf("/questions/img/") >= 0) { e.respondWith(cacheFirst(req)); return; }
   e.respondWith(networkFirst(req));
 });
+// 問題画像：保存済みならすぐそれを使う（速い・通信しない）。
+// 裏でブラウザのキャッシュ経由の更新確認だけしておくので、画像を差し替えたときも次からは新しくなる
+function cacheFirst(req) {
+  return caches.open(CACHE).then(function (c) {
+    return c.match(req, { ignoreSearch: true }).then(function (hit) {
+      var net = fetch(req).then(function (res) {
+        if (res && res.ok) c.put(req, res.clone());
+        return res;
+      });
+      if (hit) { net.catch(function () {}); return hit; }
+      return net.catch(function () { return Response.error(); });
+    });
+  });
+}
 function networkFirst(req) {
   return new Promise(function (resolve) {
     var done = false;

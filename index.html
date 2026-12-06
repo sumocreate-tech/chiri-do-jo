@@ -122,6 +122,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 .qimg img{display:block;margin:0 auto;width:92%;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
 /* 長押しの「画像を保存」・ダブルタップ拡大を止める（ピンチ拡大は使える） */
 html{touch-action:manipulation}
+/* 問題画像の読み込み中・失敗 */
+.qbox.ld img,.qbox.er img{visibility:hidden}
+.qbox.ld,.qbox.er{min-height:240px}
+.qbox.ld:before,.qbox.er:before{position:absolute;left:0;right:0;top:90px;text-align:center;font-size:14px;font-weight:800;color:var(--sub);z-index:1}
+.qbox.ld:before{content:"問題を読み込み中…"}
+.qbox.er:before{content:"画像を読み込めませんでした。通信を確認して開き直してください";color:var(--ng);padding:0 16px;line-height:1.6}
 img,canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .qimg{-webkit-user-select:none;user-select:none}
 /* 手書きメモ */
@@ -676,16 +682,22 @@ PACKS.forEach(function(p){
   (p.questions||[]).forEach(function(x){
     var dm=(p.daimon||[])[x.d-1]||{};
     var bad=[];
-    if(!imgs[x.no])bad.push("画像なし");
+    if(!imgs[x.no]&&!p.img)bad.push("画像なし");
     if(!x.marks||!x.marks.length)bad.push("正解なし");
     if(!dm.title)bad.push("daimon["+(x.d-1)+"]なし");
-    if(bad.length){LOAD_ERRORS.push(p.id+" の no."+x.no+"："+bad.join("・"));if(!imgs[x.no])return;}
+    if(bad.length){LOAD_ERRORS.push(p.id+" の no."+x.no+"："+bad.join("・"));if(!imgs[x.no]&&!p.img)return;}
     var q={id:p.id+"-"+pad(x.no),y:p.id,no:x.no,d:x.d,q:x.q,m:x.marks||[],c:dm.cat||"その他",t:dm.title||"",ex:dm.explain||""};
     if(CATS.indexOf(q.c)<0)CATS.push(q.c);
     QDATA.push(q);BYID[q.id]=q;p.count++;
   });
 });
 var PIDS=PACKS.map(function(p){return p.id});
+/* 問題画像の場所。分割済みのパック（"img" あり）は questions/img/<年>/<番号2桁>.jpg を1枚ずつ読む（軽い）。
+   画像を埋め込んだままの古い形式のパック（QIMG）もそのまま使える */
+function qsrc(q){
+  var m=IMGS[q.y];if(m&&m[q.no])return "data:image/jpeg;base64,"+m[q.no];
+  return "questions/"+PK[q.y].img+pad(q.no)+".jpg";
+}
 
 /* ---------- 記録（localStorage） ---------- */
 var S=load();
@@ -1113,7 +1125,8 @@ $("mmOn").onclick=function(){mmSet(!MM.on)};
 $("mmOff").onclick=function(){mmSet(false)};
 $("mmUndo").onclick=function(){MM.strokes.pop();mmSave();mmDraw();mmBtns();};
 $("mmClear").onclick=function(){if(window.confirm("この問題のメモを全部消しますか？")){MM.strokes=[];mmSave();mmDraw();mmBtns();}};
-$("qImg").addEventListener("load",mmLayout);
+$("qImg").addEventListener("load",function(){$("qBox").classList.remove("ld","er");mmLayout();});
+$("qImg").addEventListener("error",function(){$("qBox").classList.remove("ld");$("qBox").classList.add("er");});
 /* iPad横向きなど横長の画面：問題の情報・拡大・メモのまとまり(#qTools)を右側の解答パネルへ移す。
    縦向きに戻したら元の位置（問題画像の上）へ戻す。条件はCSSの @media と同じにしておくこと */
 var WIDE_Q=window.matchMedia?window.matchMedia("(orientation:landscape) and (min-width:900px)"):null;
@@ -1204,7 +1217,7 @@ function renderPeek(){
     b.onclick=function(){PEEK.sel=x;renderPeek();$("peek").scrollTop=0;};
     el.appendChild(b);
   });
-  var im=$("peekImg");im.src="data:image/jpeg;base64,"+IMGS[PEEK.sel.y][PEEK.sel.no];
+  var im=$("peekImg");im.src=qsrc(PEEK.sel);
   im.style.width=((R&&R.zoom)||ZOOM())*100+"%";
 }
 function closePeek(){PEEK.open=false;$("peek").classList.add("hidden");document.body.style.overflow="";}
@@ -1305,7 +1318,9 @@ function renderQ(){
   $("qMeta").innerHTML='<span class="tag">'+esc(p.name+" "+p.label)+'</span><span class="tag">第'+q.d+"問 問"+q.q+'</span><span class="tag cat">'+esc(ql(q))+"</span>"+
     (h&&!ex?'<span class="tag seen">'+(h.last?"前回○":"前回×")+"</span>":"")+'<span class="timer" id="qTimer"></span>';
   mmLoad(q.id);
-  $("qImg").src="data:image/jpeg;base64,"+IMGS[q.y][q.no];
+  var qs=qsrc(q);
+  if($("qImg").getAttribute("src")!==qs){$("qBox").classList.add("ld");$("qBox").classList.remove("er");$("qImg").src=qs;}
+  var nx=R.ids[R.i+1];if(nx&&BYID[nx]){var pre=new Image();pre.src=qsrc(BYID[nx]);}   // 次の問題の画像を先に読んでおく
   $("qPeek").classList.toggle("hidden",sameDai(q).length<2);
   hideTip();
   if(!tipSeen("peek")&&sameDai(q).length>1)showTip();  // どのモードでも、初めて問題を開いたとき（「わかった」を押すまで毎回）
@@ -1925,8 +1940,11 @@ setTimeout(lbProbe,1500);
 /* ---------- オフライン対応（PWA）---------- */
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){
   navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(reg){
+    // 問題パック（問題の情報）と問題画像をぜんぶ端末に保存しておく（オフライン用）。
+    // 起動直後の読み込みをじゃましないよう、少し待ってから裏で少しずつ保存する
     var urls=(window.QUESTION_PACKS||[]).map(function(f){return "questions/"+f});
-    if(reg.active)reg.active.postMessage({type:"cacheAll",urls:urls});
+    QDATA.forEach(function(q){if(PK[q.y].img)urls.push(qsrc(q));});
+    setTimeout(function(){if(reg.active)reg.active.postMessage({type:"cacheAll",urls:urls});},5000);
   }).catch(function(){});
   navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="cached"&&!S.offlineOk){S.offlineOk=1;save();toast("オフラインでも使えるようになりました");}});
 }
