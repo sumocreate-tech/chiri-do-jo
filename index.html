@@ -324,6 +324,71 @@ table.dt th{background:#f1ead6;font-size:12px;white-space:nowrap}
 table.dt td.c{text-align:center;white-space:nowrap}
 table.dt tr.dh td{background:#e8f0e9;font-weight:800;color:var(--green)}
 table.dt a{color:var(--green2)}
+
+/* ========== 横幅の広い画面（iPad横向き・iPad Proなど） ========== */
+@media (min-width:900px){
+  .wrap,.top .in,.startbar .in{max-width:1080px}
+  .modes{grid-template-columns:repeat(3,1fr);grid-gap:14px}
+  .mode{padding:14px 16px}
+  .yearlist{grid-template-columns:repeat(3,1fr)}
+  .rlist{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+  #stats .wrap{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
+  #stats .wrap>.sec:nth-child(n+3){grid-column:1/-1}
+  .peek .ph .in,.peek .qimg{max-width:1000px}
+  .ov .ph .in,.ov .bd{max-width:900px}
+}
+
+/* ========== 横向き（iPad横画面）の問題画面：解答欄を右側のパネルに ==========
+   左：問題画像を広く表示（縦スクロール）／右：情報・拡大・メモ・解答欄を常に表示
+   ※ JS の WIDE_Q と同じ条件にしておくこと */
+@media (orientation:landscape) and (min-width:900px){
+  :root{--side-w:350px}
+  .qbar .in{max-width:none}
+  #quiz .qimg{max-width:none;margin:0 var(--side-w) 0 0;padding:12px 16px 0}
+  .spacer{height:28px}
+  .sheet{left:auto;right:0;top:var(--qbar-h,52px);bottom:0;width:var(--side-w);
+    border-top:none;border-left:3px solid var(--mark);box-shadow:-6px 0 18px rgba(0,0,0,.1);
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:10px 14px calc(12px + env(safe-area-inset-bottom));padding-right:calc(14px + env(safe-area-inset-right))}
+  .sheet .in{max-width:none;min-height:100%;display:flex;flex-direction:column}
+  /* 上：問題の情報と道具 */
+  #qTools .meta,#qTools .navdots,#qTools .zoom,#qTools .memobar{max-width:none;padding-left:0;padding-right:0}
+  #qTools .meta{padding-top:0}
+  #qTools .navdots{padding-bottom:8px}
+  #qTools .zoom{flex-wrap:wrap;padding-bottom:8px}
+  #qTools .zoom .hint{display:none}
+  #qTools .zoom button[data-z]{flex:1 1 0;margin-right:5px;padding:7px 0;font-size:13px}
+  #qTools .zoom button[data-z]:nth-child(4){margin-right:0}
+  #qTools .zoom .peekb{flex:1 1 100%;margin:8px 0 0;padding:10px;font-size:14px}
+  #qTools .tip{right:0}
+  #qTools .memobar{flex-wrap:wrap;padding-bottom:4px}
+  #qTools .memobar button{width:100%;padding:9px 10px;font-size:14px}
+  #qTools .memobar .hint{margin:4px 0 0;width:100%;line-height:1.5}
+  /* 下：解答欄（親指が届く右下にまとめる） */
+  .sheet .head{margin-top:auto;padding-top:10px;border-top:1.5px dashed var(--line);font-size:12px;margin-bottom:4px}
+  .sheet .head button{font-size:13px;padding:6px 0}
+  .sheet .mrow{margin:5px 0}
+  .sheet .mno{height:36px;width:36px;font-size:14px}
+  .sheet .bubbles{max-width:none;min-width:0}
+  .sheet .bub{width:30px;height:40px;font-size:15px;flex:0 1 30px;min-width:0}
+  .sheet .fb{font-size:14px;margin-top:6px}
+  .sheet .links{margin-top:4px}
+  .sheet .actions{margin-top:10px}
+  .sheet .btn{padding:14px 10px;font-size:16px}
+  .sheet .btn.ghost{padding:14px 16px}
+  /* メモ中のバー・トースト・○×は左側（問題画像の上）に出す */
+  .mmfloat{right:var(--side-w)}
+  .mmfloat .in{max-width:none}
+  body.qside .pop{left:calc(50% - var(--side-w) / 2)}
+  body.qside .toast{left:calc(50% - var(--side-w) / 2);bottom:calc(40px + env(safe-area-inset-bottom))}
+  /* 初回ヒント：右パネルの中でも「同じ大問を見る」ボタンだけ明るく */
+  body.tipon .sheet{z-index:24;overflow:hidden}
+  body.tipon .sheet:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;z-index:22;background:rgba(20,28,24,.55)}
+}
+@media (orientation:landscape) and (min-width:1100px){
+  :root{--side-w:380px}
+  .sheet .bub{width:34px;height:42px;flex-basis:34px}
+}
 </style>
 </head>
 <body>
@@ -401,6 +466,7 @@ table.dt a{color:var(--green2)}
     <div class="prog"><div class="t"><span id="qProgT">1 / 10</span><span id="qModeT"></span></div><div class="bar"><i id="qProg"></i></div></div>
     <div class="combo" id="qCombo"></div>
   </div></div>
+  <div id="qTools"><!-- iPad横向きなど横長の画面では、このまとまりごと右側の解答パネルへ移す（qLayout） -->
   <div class="meta" id="qMeta"></div>
   <div class="navdots hidden" id="qDots"></div>
   <div class="zoom">
@@ -410,7 +476,7 @@ table.dt a{color:var(--green2)}
     <div class="tip hidden" id="qTip">図や文章が見当たらないときはここ！<br>このボタンで、同じ大問のほかの問題（リード文や図）を見られます。<button id="qTipOk">わかった</button></div>
   </div>
   <div class="memobar"><button id="mmOn">✏️ メモを書く</button><span class="hint" id="mmNote">画像に手書きで書き込めます（次の問題へ進むと消えます）</span></div>
-  <div class="qimg" id="qImgWrap"><div class="qbox" id="qBox"><img id="qImg" alt="問題"><canvas id="qMemo"></canvas></div></div>
+  </div>  <div class="qimg" id="qImgWrap"><div class="qbox" id="qBox"><img id="qImg" alt="問題"><canvas id="qMemo"></canvas></div></div>
   <div class="mmfloat hidden" id="mmFloat"><div class="in"><b>✏️ メモ中<small>1本指で書く／2本指で拡大・移動</small></b><button id="mmFit">🔍等倍</button><button id="mmUndo">↶ 戻す</button><button id="mmClear">🗑 全消し</button><button class="end" id="mmOff">おわる</button></div></div>
   <div class="spacer"></div>
 
@@ -642,6 +708,7 @@ function show(id,mode){
   if(mode!=="pop"){try{var st={v:id};if(mode==="replace"||id===VIEW)history.replaceState(st,"");else history.pushState(st,"");}catch(e){}}
   VIEW=id;
   if(id!=="quiz"&&typeof mmSet==="function")mmSet(false);
+  if(typeof qLayout==="function")qLayout();
 }
 try{history.replaceState({v:"home"},"")}catch(e){}
 window.addEventListener("popstate",function(e){
@@ -1047,7 +1114,22 @@ $("mmOff").onclick=function(){mmSet(false)};
 $("mmUndo").onclick=function(){MM.strokes.pop();mmSave();mmDraw();mmBtns();};
 $("mmClear").onclick=function(){if(window.confirm("この問題のメモを全部消しますか？")){MM.strokes=[];mmSave();mmDraw();mmBtns();}};
 $("qImg").addEventListener("load",mmLayout);
-window.addEventListener("resize",function(){mmLayout();if(MM.on)mmPlace();});
+/* iPad横向きなど横長の画面：問題の情報・拡大・メモのまとまり(#qTools)を右側の解答パネルへ移す。
+   縦向きに戻したら元の位置（問題画像の上）へ戻す。条件はCSSの @media と同じにしておくこと */
+var WIDE_Q=window.matchMedia?window.matchMedia("(orientation:landscape) and (min-width:900px)"):null;
+function qLayout(){
+  var wide=!!(WIDE_Q&&WIDE_Q.matches),tools=$("qTools"),sin=$("sheet").querySelector(".in");
+  if(wide){if(tools.parentNode!==sin)sin.insertBefore(tools,sin.firstChild);}
+  else if(tools.parentNode!==$("quiz"))$("quiz").insertBefore(tools,$("qImgWrap"));
+  document.body.classList.toggle("qside",wide&&VIEW==="quiz");
+  if(VIEW!=="quiz")return;
+  var b=document.querySelector("#quiz .qbar");
+  if(b&&b.offsetHeight)document.documentElement.style.setProperty("--qbar-h",b.offsetHeight+"px");
+  document.documentElement.style.setProperty("--sheet-h",($("sheet").offsetHeight+16)+"px");
+}
+if(WIDE_Q){var qlCh=function(){qLayout();mmLayout();if(MM.on)mmPlace();};
+  if(WIDE_Q.addEventListener)WIDE_Q.addEventListener("change",qlCh);else if(WIDE_Q.addListener)WIDE_Q.addListener(qlCh);}
+window.addEventListener("resize",function(){qLayout();mmLayout();if(MM.on)mmPlace();});
 /* 長押しメニュー・ダブルタップ拡大を止める（touch-action に対応していない古い端末向けの保険） */
 document.addEventListener("contextmenu",function(e){if(e.target.tagName==="IMG"||e.target.tagName==="CANVAS")e.preventDefault();});
 (function(){
@@ -1203,12 +1285,12 @@ function tipSeen(id){var t=tutOf(id);return !!(t&&S.tips&&(S.tips[id]||0)>=t.v);
 function tipMark(id,on){var t=tutOf(id);if(!t)return;S.tips=S.tips||{};if(on)S.tips[id]=t.v;else delete S.tips[id];save();}
 var TIP=false;
 function showTip(){
-  TIP=true;
+  TIP=true;document.body.classList.add("tipon");
   var t=$("qTip");t.classList.remove("hidden");$("qTipShade").classList.remove("hidden");$("qPeek").classList.add("lift");
   setTimeout(function(){t.classList.add("show")},30);
 }
 function hideTip(){
-  TIP=false;
+  TIP=false;document.body.classList.remove("tipon");
   $("qTip").classList.remove("show");$("qTip").classList.add("hidden");$("qTipShade").classList.add("hidden");$("qPeek").classList.remove("lift");
 }
 function tipDone(){tipMark("peek",true);hideTip();}  // 押したら記録（2回目以降は出さない）
@@ -1281,7 +1363,7 @@ function renderSheet(){
     if(R.mode==="review"){var sv=R.back;addBtn(acts,"‹ 結果にもどる","btn",false,function(){history.back();});}
     else addBtn(acts,R.i<R.ids.length-1?"次の問題 ›":"結果を見る","btn",false,next);
   }
-  setTimeout(function(){document.documentElement.style.setProperty("--sheet-h",($("sheet").offsetHeight+16)+"px")},0);
+  setTimeout(qLayout,0);
 }
 function addBtn(p,t,c,dis,fn){var b=document.createElement("button");b.className=c;b.textContent=t;b.disabled=!!dis;b.onclick=fn;p.appendChild(b);}
 function record(q,ok){var h=S.h[q.id]||{a:0,c:0,last:false};h.a++;if(ok)h.c++;h.last=ok;S.h[q.id]=h;}
