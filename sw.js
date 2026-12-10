@@ -40,7 +40,8 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  if (url.origin !== location.origin) return;          // Googleフォーム等はそのまま通す
+  if (url.origin !== location.origin) return;
+  if (url.pathname.indexOf("/api") === 0) return;          // Googleフォーム等はそのまま通す
   // 問題画像（questions/img/）・解説画像（questions/kai/<年>/）は保存済みを優先
   if (/\/questions\/(img|kai)\/[^/]+\/[^/]+\.jpg$/.test(url.pathname)) { e.respondWith(cacheFirst(req)); return; }
   e.respondWith(networkFirst(req));
