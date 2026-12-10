@@ -207,7 +207,7 @@ window.FEEDBACK = {
 // ↓↓↓ お知らせ（右上の🔔）の読み込み元。tools/sync/README.md 参照 ↓↓↓
 //   url … スプレッドシートの「ウェブに公開(CSV)」のURL、またはJSONのURL。
 //         空 "" のときは同じフォルダの notices.json を読む。
-window.NOTICES = { url: "" };
+window.NOTICES = { url: "api?a=notices" };
 
 // ↓↓↓ クラウド保存（アカウント）。Apps Script のウェブアプリURLを入れる。空なら「引き継ぎコード」だけ使える ↓↓↓
 window.SYNC = { url: "api" };
