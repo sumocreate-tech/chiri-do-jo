@@ -207,7 +207,8 @@ window.FEEDBACK = {
 // ↓↓↓ お知らせ（右上の🔔）の読み込み元。tools/sync/README.md 参照 ↓↓↓
 //   url … スプレッドシートの「ウェブに公開(CSV)」のURL、またはJSONのURL。
 //         空 "" のときは同じフォルダの notices.json を読む。
-window.NOTICES = { url: "api?a=notices" };
+var _isGhPages = (typeof location !== "undefined" && location.hostname.endsWith(".github.io"));
+window.NOTICES = { url: _isGhPages ? "" : "api?a=notices" };
 
-// ↓↓↓ クラウド保存（アカウント）。Apps Script のウェブアプリURLを入れる。空なら「引き継ぎコード」だけ使える ↓↓↓
-window.SYNC = { url: "api" };
+// ↓↓↓ クラウド保存（アカウント）。GitHub Pages では GAS、Cloudflare Pages では api を使う ↓↓↓
+window.SYNC = { url: _isGhPages ? "https://script.google.com/macros/s/AKfycbx74W5XalW-iCyt5VBP7xyXShJy8sPMXTNShjh8RubP84aMob6qlV_alUnlQL2lopvOkw/exec" : "api" };
