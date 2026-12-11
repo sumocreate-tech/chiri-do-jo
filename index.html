@@ -592,7 +592,6 @@ table.dt a{color:var(--green2)}
     ① 下の「引き継ぎコードをコピー」を押す（または右上の ⓘ → データの引き継ぎ からコピー）<br>
     ②「新しい道場を開く」から新サイトへ移動する<br>
     ③ 新サイトの右上の ⓘ → データの引き継ぎ にコードを貼り付けて読み込む<br>
-    約一週間ほどで完全に移行する予定なのでデータの引き継ぎは早めによろしくお願いします<br>
     <span style="opacity:.85">※ クラウド保存やランキングを使う場合は、新サイトでアカウントにログイン（または新規作成）して保存してください。</span>
   </div>
   <div class="row" style="flex-wrap:wrap;gap:8px">
@@ -601,6 +600,18 @@ table.dt a{color:var(--green2)}
   </div>
   <div class="row" style="margin-top:8px">
     <button class="btn ghost" id="migClose" style="width:100%">閉じる</button>
+  </div>
+</div></div>
+
+<div class="modal hidden" id="classicModal"><div class="box">
+  <h3>⏳ 昔のアイコンが見つかった！</h3>
+  <div style="text-align:center;margin:10px 0">
+    <img src="icons/icon-classic-192.png" alt="昔の地理道場アイコン" style="width:88px;height:88px;border-radius:20px;box-shadow:0 4px 12px rgba(0,0,0,.18)">
+  </div>
+  <div class="sm" id="classicMsg" style="margin:6px 0 12px;line-height:1.65"></div>
+  <div class="row" style="gap:8px">
+    <button class="btn ghost" id="classicClose" style="flex:1">閉じる</button>
+    <button class="btn" id="classicGo" style="background:var(--green2);flex:2"></button>
   </div>
 </div></div>
 
@@ -1457,7 +1468,7 @@ function grade(){
   if(ok){R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);var g=10+Math.min(R.combo-1,10)*2;R.lastGain=g;R.xp+=g;rollWeek();S.xp+=g;}
   else{R.combo=0;R.lastGain=0;}
   if(R.combo>S.best)S.best=R.combo;
-  save();pop(ok);updCombo();renderSheet();tick();syncSoon();
+  save();pop(ok);updCombo();renderSheet();tick();syncSoon();if(typeof maybeClassicEgg==="function")maybeClassicEgg(ok);
 }
 function updCombo(){var c=$("qCombo");c.textContent=R&&R.combo>=2?"🔥 "+R.combo+"コンボ":"";c.classList.toggle("hot",!!R&&R.combo>=5);}
 function next(){if(R.i<R.ids.length-1){R.i++;renderQ();}else finish();}
@@ -1626,6 +1637,7 @@ function renderInfo(){
   }).join("")+'<div class="note">正解は大学入試センターの公表値をもとに入力しています。違いに気づいたら、問題画面の「🚩 間違いを報告」で教えてください。</div>'+
   (LOAD_ERRORS.length?"<div class=\"note\" style=\"color:#c0392b;margin-top:8px\"><b>⚠ 読み込みの問題</b><br>"+LOAD_ERRORS.map(esc).join("<br>")+"</div>":"");
   Array.prototype.forEach.call(document.querySelectorAll("[data-pk]"),function(b){b.onclick=function(){openPk(b.getAttribute("data-pk"))}});
+  if(S.classicFound){$("iPacks").insertAdjacentHTML("beforeend",'<div style="margin-top:12px;text-align:center"><button class="btn ghost" id="bClassicReopen" style="font-size:13px">🎨 昔のアイコン（発見済み）を開く</button></div>');if($("bClassicReopen"))$("bClassicReopen").onclick=function(){if(typeof openClassicModal==="function")openClassicModal();};}
 }
 function openPk(id){
   var p=PK[id];if(!p)return;
@@ -2019,6 +2031,40 @@ $("loading").style.display="none";
 renderHome();
 openFromLink();
 setTimeout(lbProbe,1500);
+var openClassicModal,maybeClassicEgg;
+(function(){
+  var isClassic=new URLSearchParams(location.search).get("icon")==="classic";
+  openClassicModal=function(foundNow){
+    if(!$("classicModal"))return;
+    if(!S.classicFound){S.classicFound=1;save();}
+    if(isClassic){
+      $("classicMsg").innerHTML="いま<b>クラシックアイコン版</b>を開いています！<br>このままブラウザのメニュー（iPhoneは共有ボタン→「ホーム画面に追加」）から登録すると、このアイコンになります。";
+      $("classicGo").textContent="通常版に戻す";
+      $("classicGo").onclick=function(){location.href="index.html";};
+    }else{
+      $("classicMsg").innerHTML=(foundNow?"普通に解いていたら昔の「地理」アイコンを偶然見つけました！<br>":"昔の「地理」アイコンです！<br>")+"下のボタンから専用ページを開いた状態で「ホーム画面に追加」をすると、このアイコンで登録できます。<br><span style=\"opacity:.8\">（※一度見つけると「ⓘ 使い方」の一番下からいつでも開けます）</span>";
+      $("classicGo").textContent="このアイコンのページを開く";
+      $("classicGo").onclick=function(){location.href="index.html?icon=classic";};
+    }
+    $("classicModal").classList.remove("hidden");
+  };
+  maybeClassicEgg=function(ok){
+    if(S.classicFound)return;
+    if((ok&&R&&R.combo===7)||Math.random()<0.03){
+      setTimeout(function(){openClassicModal(true);},700);
+    }
+  };
+  if($("classicClose"))$("classicClose").onclick=function(){$("classicModal").classList.add("hidden");};
+  var h1=document.querySelector(".brand h1"),cnt=0,tm=0;
+  if(h1){
+    h1.style.cursor="pointer";
+    h1.addEventListener("click",function(){
+      clearTimeout(tm);cnt++;
+      if(cnt>=3){cnt=0;openClassicModal(false);}
+      else{tm=setTimeout(function(){cnt=0;},1200);}
+    });
+  }
+})();
 if(location.hostname.endsWith(".github.io")&&$("migModal")){
   $("migModal").classList.remove("hidden");
   $("migCopy").onclick=function(){copyText(enc(payload()),function(){toast("引き継ぎコードをコピーしました");});};
