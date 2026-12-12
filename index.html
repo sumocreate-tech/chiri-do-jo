@@ -609,9 +609,12 @@ table.dt a{color:var(--green2)}
     <img src="icons/icon-classic-192.png" alt="昔の地理道場アイコン" style="width:88px;height:88px;border-radius:20px;box-shadow:0 4px 12px rgba(0,0,0,.18)">
   </div>
   <div class="sm" id="classicMsg" style="margin:6px 0 12px;line-height:1.65"></div>
-  <div class="row" style="gap:8px">
-    <button class="btn ghost" id="classicClose" style="flex:1">閉じる</button>
-    <button class="btn" id="classicGo" style="background:var(--green2);flex:2"></button>
+  <div class="row" style="flex-wrap:wrap;gap:8px">
+    <a class="btn" id="classicGo" href="index.html?icon=classic" target="_blank" rel="noopener" style="background:var(--green2);flex:2;min-width:170px;text-align:center;text-decoration:none"></a>
+    <button class="btn ghost" id="classicCopy" style="flex:1;min-width:110px">🔗 URLコピー</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn ghost" id="classicClose" style="width:100%">閉じる</button>
   </div>
 </div></div>
 
@@ -2053,15 +2056,17 @@ var openClassicModal,maybeClassicEgg;
   openClassicModal=function(foundNow){
     if(!$("classicModal"))return;
     if(!S.classicFound){S.classicFound=1;save();}
+    var base=location.href.split("#")[0].split("?")[0];
+    var targetUrl=isClassic?base:(base+"?icon=classic");
+    $("classicGo").href=targetUrl;
     if(isClassic){
       $("classicMsg").innerHTML="いま<b>クラシックアイコン版</b>を開いています！<br>このままブラウザのメニュー（iPhoneは共有ボタン→「ホーム画面に追加」）から登録すると、このアイコンになります。";
-      $("classicGo").textContent="通常版に戻す";
-      $("classicGo").onclick=function(){location.href="index.html";};
+      $("classicGo").textContent="🌐 ブラウザで通常版を開く";
     }else{
-      $("classicMsg").innerHTML=(foundNow?"普通に解いていたら昔の「地理」アイコンを偶然見つけました！<br>":"昔の「地理」アイコンです！<br>")+"下のボタンから専用ページを開いた状態で「ホーム画面に追加」をすると、このアイコンで登録できます。<br><span style=\"opacity:.8\">（※一度見つけると「ⓘ 使い方」の一番下からいつでも開けます）</span>";
-      $("classicGo").textContent="このアイコンのページを開く";
-      $("classicGo").onclick=function(){location.href="index.html?icon=classic";};
+      $("classicMsg").innerHTML=(foundNow?"普通に解いていたら昔の「地理」アイコンを偶然見つけました！<br>":"昔の「地理」アイコンです！<br>")+"下のボタンからブラウザで専用ページを開いた状態で「ホーム画面に追加」をすると、このアイコンで登録できます。<br><span style=\"opacity:.8\">（※一度見つけると「ⓘ 使い方」の一番下からいつでも開けます）</span>";
+      $("classicGo").textContent="🌐 ブラウザで開く";
     }
+    if($("classicCopy"))$("classicCopy").onclick=function(){copyText(targetUrl,function(){toast("URLをコピーしました");});};
     $("classicModal").classList.remove("hidden");
   };
   maybeClassicEgg=function(ok){
