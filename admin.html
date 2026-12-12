@@ -106,9 +106,12 @@
     <!-- ================= フィードバック ================= -->
     <div id="paneF">
       <div class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <h2 style="margin:0">フィードバック・報告</h2>
-          <button class="btn ghost sm" id="fbReload">↻ 更新</button>
+          <div style="display:flex;gap:6px">
+            <button class="btn ghost sm" id="fbCopyAll" disabled>📋 まとめてコピー</button>
+            <button class="btn ghost sm" id="fbReload">↻ 更新</button>
+          </div>
         </div>
         <div class="flt"><span class="lb">サイト</span><span id="fSite"></span></div>
         <div class="flt"><span class="lb">種類</span><span id="fKind"></span></div>
@@ -221,6 +224,7 @@ $("tabN").onclick = () => tab("N");
 
 /* ---------- フィードバック ---------- */
 let FB = [];            // {src, id, site, kind, ...}
+let LAST_ROWS = [];
 let SRC = {};           // サイトごとの読み込み結果
 const F = Object.assign({ site: "all", kind: "all", stat: "new", sort: "new", q: "" },
   (() => { try { return JSON.parse(localStorage.getItem("dojo_admin_filter") || "{}"); } catch (e) { return {}; } })());
@@ -279,6 +283,9 @@ function renderFeedback() {
   else if (F.sort === "ref") rows.sort((a, b) => (a.ref || "~").localeCompare(b.ref || "~") || byNew(a, b));
   else rows.sort(byNew);
 
+  LAST_ROWS = rows;
+  const cpAll = $("fbCopyAll");
+  if (cpAll) { cpAll.disabled = !rows.length; cpAll.textContent = rows.length ? `📋 まとめてコピー (${rows.length}件)` : "📋 まとめてコピー"; }
   if (!rows.length) { $("fbList").innerHTML = '<div class="empty">条件に合うフィードバックはありません。</div>'; return; }
   $("fbList").innerHTML = rows.map((x, i) => {
     const sn = (SITES.find(s => s.id === x.src) || {}).name || x.site;
@@ -296,6 +303,33 @@ function renderFeedback() {
   }).join("");
   $("fbList").querySelectorAll("button[data-act]").forEach(b => b.onclick = () => fbAct(b.getAttribute("data-act"), rows[+b.getAttribute("data-i")], b));
 }
+
+$("fbCopyAll").onclick = async () => {
+  if (!LAST_ROWS.length) return;
+  const lines = [`【フィードバックまとめ（${LAST_ROWS.length}件）】`];
+  LAST_ROWS.forEach((x, i) => {
+    const sn = (SITES.find(s => s.id === x.src) || {}).name || x.site;
+    const kind = KINDS[x.kind] || x.kind;
+    const head = x.ref
+      ? `${i + 1}. [${sn}] 問題ID: ${x.ref}（${kind}）`
+      : `${i + 1}. [${sn}] （問題IDなし・${kind}）`;
+    const part = [head];
+    if (x.title && x.title !== "ご意見・不具合") part.push(`対象：${x.title}`);
+    if (x.checks) part.push(`内容：${x.checks}`);
+    if (x.memo) part.push(`メモ：${x.memo}`);
+    else if (!x.checks && x.body) part.push(`本文：${x.body}`);
+    lines.push(part.join("\n"));
+  });
+  const text = lines.join("\n\n");
+  const btn = $("fbCopyAll");
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = `✓ コピーしました (${LAST_ROWS.length}件)`;
+    setTimeout(() => { btn.textContent = LAST_ROWS.length ? `📋 まとめてコピー (${LAST_ROWS.length}件)` : "📋 まとめてコピー"; }, 2000);
+  } catch (e) {
+    prompt("コピーしてください", text);
+  }
+};
 
 async function fbAct(act, x, btn) {
   const s = SITES.find(o => o.id === x.src); if (!s) return;
