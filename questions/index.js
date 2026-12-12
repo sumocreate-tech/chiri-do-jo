@@ -212,3 +212,8 @@ window.NOTICES = { url: _isGhPages ? "" : "api?a=notices" };
 
 // ↓↓↓ クラウド保存（アカウント）。GitHub Pages では GAS、Cloudflare Pages では api を使う ↓↓↓
 window.SYNC = { url: _isGhPages ? "https://script.google.com/macros/s/AKfycbx74W5XalW-iCyt5VBP7xyXShJy8sPMXTNShjh8RubP84aMob6qlV_alUnlQL2lopvOkw/exec" : "api" };
+
+// ↓↓↓ 「間違いを報告」「ご意見」を Cloudflare の D1 に直接送る（管理画面 admin.html の「📮 フィードバック」で見られる）。
+//     GitHub Pages では api が使えないので、上の Googleフォームに送る。api に送れなかったときも Googleフォームに送る。
+window.FEEDBACK.api  = _isGhPages ? "" : "api";
+window.FEEDBACK.site = "chiri";   // どちらの道場からの報告か（kagaku / chiri）
